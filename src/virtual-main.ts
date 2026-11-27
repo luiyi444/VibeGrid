@@ -1,6 +1,6 @@
 import { OrientationController, browserOrientationEnvironment } from './orientation';
 import { manualRotation, frontRotation } from './orientation-math';
-import { virtualConfig, virtualNotes } from './virtual-config';
+import { virtualConfig, virtualNotes, virtualDrumConfig } from './virtual-config';
 import { createVisorControls } from './visor-controls';
 import { CameraController } from './camera';
 import { HandController } from './hands';
@@ -9,6 +9,9 @@ import { loadHandTask } from './mediapipe-loader';
 import { VirtualHandPipeline } from './virtual-hand';
 import { VirtualPianoController } from './virtual-piano';
 import { VirtualPianoAudio } from './virtual-audio';
+import { createDrumScene } from './virtual-drum-scene.js';
+import { VirtualDrumAudio } from './virtual-drum-audio';
+import { VirtualDrumController } from './virtual-drum-controller';
 
 function element<T extends HTMLElement>(id: string): T {
   const value = document.getElementById(id);
@@ -61,6 +64,9 @@ const orientation = new OrientationController(environment, (rotation) => scene?.
   element('orientation-warning').hidden = state.phase !== 'stale';
   syncButtons();
 });
+type Instrument = 'piano' | 'drums';
+let currentInstrument: Instrument = 'piano';
+
 const piano = new VirtualPianoController();
 let audioReady = false, audioBusy = false, audioEnabled = false;
 let lastPianoFrame = -Infinity;
@@ -72,12 +78,25 @@ const audio = new VirtualPianoAudio((state) => {
   element('virtual-audio-status').textContent = state.message;
   syncButtons();
 });
+
+let drumScene: ReturnType<typeof createDrumScene> | null = null;
+const drumAudio = new VirtualDrumAudio((state) => {
+  element('virtual-audio-status').textContent = state.message;
+  syncButtons();
+});
+const drumController = new VirtualDrumController();
+let lastDrumFrame = -Infinity;
+
 function resetPiano(): void {
   piano.reset(); lastPianoFrame = -Infinity; audio.silence(); scene?.setPressed([]);
   if (calibrationTimer !== undefined) clearTimeout(calibrationTimer);
   if (calibrating) element('virtual-calibration-status').textContent = 'Calibración cancelada al perder/recolocar manos o escena.';
   calibrationTimer = undefined; calibrating = false;
   element('virtual-notes').textContent = 'Ninguna';
+}
+function resetDrum(): void {
+  drumController.release(); drumAudio.silence();
+  lastDrumFrame = -Infinity;
 }
 function calibrate(kind: 'raised' | 'down'): void {
   if (!handsRunning || calibrating) return;
@@ -90,14 +109,21 @@ function calibrate(kind: 'raised' | 'down'): void {
   },3000);
 }
 const handPipeline = new VirtualHandPipeline(video, (image, now) => hands.detect(image, now), (frame) => {
-  scene?.setHandFrame(frame);
-  element('virtual-hand-frame').textContent = frame ? `${frame.hands?.length ?? 1} mano(s) · puntas 8/12/16 · entrada ${frame.width}×${frame.height}` : 'Sin mano reciente';
-  if (!frame) { resetPiano(); element('virtual-selection').textContent = 'Sin punta reciente; tecla sin seleccionar.'; element('virtual-pointer').textContent = '—'; }
+  if (currentInstrument === 'piano') {
+    scene?.setHandFrame(frame);
+    element('virtual-hand-frame').textContent = frame ? `${frame.hands?.length ?? 1} mano(s) · puntas 8/12/16 · entrada ${frame.width}×${frame.height}` : 'Sin mano reciente';
+    if (!frame) { resetPiano(); element('virtual-selection').textContent = 'Sin punta reciente; tecla sin seleccionar.'; element('virtual-pointer').textContent = '—'; }
+  } else {
+    drumScene?.setHandFrame(frame);
+    element('virtual-hand-frame').textContent = frame ? `${frame.hands?.length ?? 1} mano(s) · puntas 8/12/16 · entrada ${frame.width}×${frame.height}` : 'Sin mano reciente';
+    if (!frame) { resetDrum(); element('virtual-selection').textContent = 'Sin punta reciente; pieza sin seleccionar.'; element('virtual-pointer').textContent = '—'; }
+  }
 });
 const hands = new HandController(loadHandTask, (state) => {
   handPhase = state.phase; handsRunning = state.phase === 'running'; handsBusy = state.busy;
   handMode = state.phase === 'loading' || state.phase === 'running' || state.phase === 'paused';
   scene?.setHandMode(handMode);
+  drumScene?.setHandMode(handMode);
   handPipeline.setActive(cameraReady && handsRunning && !!scene);
   element('virtual-hands-status').textContent = state.message;
   element('virtual-hands-metrics').textContent = `${state.count}/2 manos · ${state.lastMs.toFixed(1)} ms (media ${state.averageMs.toFixed(1)}) · ${state.fps} inferencias/s`;
@@ -134,7 +160,12 @@ function syncButtons(): void {
   element<HTMLButtonElement>('virtual-hands-start').disabled = !scene || !cameraReady || handsBusy || handsRunning;
   element<HTMLButtonElement>('virtual-hands-pause').disabled = !scene || handPhase !== 'running';
   element<HTMLButtonElement>('virtual-hands-stop').disabled = !scene || (!handsBusy && handPhase !== 'running' && handPhase !== 'paused');
-
+  element<HTMLButtonElement>('instrument-piano').disabled = !scene;
+  element<HTMLButtonElement>('instrument-drums').disabled = !scene;
+  element<HTMLButtonElement>('instrument-piano').setAttribute('aria-pressed', currentInstrument === 'piano' ? 'true' : 'false');
+  element<HTMLButtonElement>('instrument-drums').setAttribute('aria-pressed', currentInstrument === 'drums' ? 'true' : 'false');
+  element<HTMLFieldSetElement>('instrument-controls').disabled = !scene;
+  element<HTMLButtonElement>('virtual-mirror').disabled = !scene;
 }
 function applyPlacement(): void {
   const value = {
@@ -144,12 +175,13 @@ function applyPlacement(): void {
     scale: Number(element<HTMLInputElement>('virtual-scale').value),
   };
   if (!Object.values(value).every(Number.isFinite)) return;
-  resetPiano(); scene?.setPlacement(value);
+  resetPiano(); resetDrum(); scene?.setPlacement(value); drumScene?.setPlacement(value);
   element('placement-values').textContent = `Distancia ${value.distance.toFixed(1)} · altura ${value.height.toFixed(2)} (unidades virtuales) · inclinación ${value.tilt}° · escala ${value.scale.toFixed(2)}`;
 }
 function applyManual(): void {
-  resetPiano();
+  resetPiano(); resetDrum();
   scene?.setPose(manualRotation(Number(yaw.value), Number(pitch.value)));
+  drumScene?.setPose(manualRotation(Number(yaw.value), Number(pitch.value)));
   element('manual-values').textContent = `Giro ${yaw.value}° · elevación ${pitch.value}° · prueba manual, sin sensores`;
 }
 function setExpanded(value: boolean): void {
@@ -170,22 +202,59 @@ function stopScene(message = 'Escena, cámara y sensores detenidos. Pulsa Inicia
   orientation.stop('Sensores detenidos junto con la escena.');
   handCamera.stop('Cámara detenida junto con escena.');
   handPipeline.setActive(false); resetPiano(); void audio.disable();
+  if (drumScene) { drumController.release(); drumScene.dispose(); drumScene = null; }
+  void drumAudio.disable();
   const old = scene; scene = null;
   try { old?.dispose(); }
   catch (error) { message += ` Error al liberar gráficos: ${error instanceof Error ? error.message : String(error)}`; }
-  controls.setCameraReady(false); // Reutiliza el control de visibilidad del visor.
+  controls.setCameraReady(false);
   sceneMessage.textContent = message;
   element('scene-rate').textContent = '0';
   element('scene-size').textContent = 'Sin escena activa';
   syncButtons();
 }
+
+async function switchInstrument(target: Instrument): Promise<void> {
+  if (target === currentInstrument) return;
+  if (!scene && !drumScene) return;
+
+  const wasPiano = currentInstrument === 'piano';
+  currentInstrument = target;
+
+  if (wasPiano) {
+    piano.release(); audio.silence();
+    scene?.setPressed([]);
+    scene?.stop();
+  } else {
+    drumController.release(); drumAudio.silence();
+    drumScene?.stop();
+  }
+
+  if (target === 'piano') {
+    if (!scene) return;
+    scene.setHandMode(handMode);
+    scene.start();
+    lastPianoFrame = -Infinity;
+  } else {
+    if (!drumScene) return;
+    drumScene.setHandMode(handMode);
+    drumScene.start();
+    lastDrumFrame = -Infinity;
+  }
+
+  handPipeline.invalidate();
+  syncButtons();
+}
+
 startButton.addEventListener('click', async () => {
   if (loading || scene) return;
   const operation = ++generation; loading = true;
   sceneMessage.textContent = 'Cargando Three.js local e iniciando WebGL 2…'; syncButtons();
   try {
-    const { createVirtualScene } = await import('./virtual-scene.js');
-    // Cancelar durante importación no puede crear una escena tardía.
+    const [{ createVirtualScene }, { createDrumScene }] = await Promise.all([
+      import('./virtual-scene.js'),
+      import('./virtual-drum-scene.js'),
+    ]);
     if (operation !== generation) return;
     scene = createVirtualScene(canvas, (now, fps) => {
       orientation.tick(now);
@@ -208,7 +277,18 @@ startButton.addEventListener('click', async () => {
       if (element('virtual-selection').textContent !== message) element('virtual-selection').textContent = message;
       element('virtual-pointer').textContent = piano.message;
     });
+    drumScene = createDrumScene(canvas, (now, fps) => {
+      orientation.tick(now);
+      handPipeline.tick(now);
+      if (now - lastUi > 300) {
+        lastUi = now; element('scene-rate').textContent = String(fps);
+        element('scene-size').textContent = `${canvas.width} × ${canvas.height} píxeles de render`;
+      }
+    }, (message) => stopScene(message), virtualConfig, (hit) => {
+      drumController.update(null, [hit]);
+    });
     applyPlacement(); applyManual(); scene.setSplit(split); scene.setHandMode(handMode); scene.start();
+    drumScene.setSplit(split); drumScene.setHandMode(handMode);
     sceneMessage.textContent = 'Escena 3D activa. Activa orientación o explora con vista manual. Activa cámara y ambas manos. Extiende, apunta y flexiona; activa audio mediante su botón.';
     controls.setCameraReady(true);
     orientation.stop(environment.available ? 'Pulsa Activar orientación y permite sensores; después Recentrar.' : 'No se ofrece API de orientación. La vista manual permite revisar gráficos en Linux.');
@@ -222,7 +302,7 @@ sensorStop.addEventListener('click', () => { orientation.stop(); applyManual(); 
 recenterButton.addEventListener('click', () => {
   if (sensorPhase === 'idle' || sensorPhase === 'error') { yaw.value = pitch.value = '0'; scene?.setPose(frontRotation); applyManual(); }
   else if (!orientation.recenter()) return;
-  scene?.placeInFront(); handPipeline.invalidate();
+  scene?.placeInFront(); drumScene?.placeInFront(); handPipeline.invalidate();
 });
 yaw.addEventListener('input', applyManual); pitch.addEventListener('input', applyManual);
 for (const id of ['virtual-distance', 'virtual-height', 'virtual-tilt', 'virtual-scale']) element(id).addEventListener('input', applyPlacement);
@@ -232,25 +312,36 @@ element('placement-reset').addEventListener('click', () => {
   element<HTMLInputElement>('virtual-height').value = String(p.height);
   element<HTMLInputElement>('virtual-tilt').value = String(p.tilt);
   element<HTMLInputElement>('virtual-scale').value = String(p.scale ?? 1);
-  applyPlacement(); scene?.placeInFront(); handPipeline.invalidate();
+  applyPlacement(); scene?.placeInFront(); drumScene?.placeInFront(); handPipeline.invalidate();
 });
 splitButton.addEventListener('click', () => {
-  resetPiano(); handPipeline.invalidate(); split = !split; scene?.setSplit(split);
+  resetPiano(); resetDrum(); handPipeline.invalidate(); split = !split; scene?.setSplit(split); drumScene?.setSplit(split);
   splitButton.setAttribute('aria-pressed', String(split));
   splitButton.textContent = split ? 'Volver a vista normal' : 'Vista doble';
   element('virtual-view-mode').textContent = split ? 'Visor dividido · dos vistas iguales, sin separación estereoscópica' : 'Normal';
+});
+let mirrored = false;
+element('virtual-mirror').addEventListener('click', () => {
+  if (!scene && !drumScene) return;
+  mirrored = !mirrored;
+  scene?.setMirrored?.(mirrored);
+  drumScene?.setMirrored?.(mirrored);
+  element('virtual-mirror').setAttribute('aria-pressed', String(mirrored));
+  element('virtual-mirror').textContent = mirrored ? 'Desactivar espejo' : 'Vista espejo';
 });
 element('virtual-audio-enable').addEventListener('click', () => { if (scene) { piano.release(); void audio.enable(); } });
 element('virtual-audio-disable').addEventListener('click', () => { piano.release(); void audio.disable(); });
 element('virtual-volume').addEventListener('input', () => audio.setVolume(Number(element<HTMLInputElement>('virtual-volume').value)));
 element('virtual-calibrate-raised').addEventListener('click', () => calibrate('raised'));
 element('virtual-calibrate-down').addEventListener('click', () => calibrate('down'));
-element('virtual-bring-front').addEventListener('click', () => { scene?.placeInFront(); handPipeline.invalidate(); });
+element('virtual-bring-front').addEventListener('click', () => { scene?.placeInFront(); drumScene?.placeInFront(); handPipeline.invalidate(); });
 element('virtual-camera-start').addEventListener('click', () => { if (scene) void handCamera.start(); });
 element('virtual-camera-stop').addEventListener('click', () => handCamera.stop());
 element('virtual-hands-start').addEventListener('click', () => { if (scene) void hands.start(); });
 element('virtual-hands-pause').addEventListener('click', () => hands.pause());
 element('virtual-hands-stop').addEventListener('click', () => hands.stop());
+element('instrument-piano').addEventListener('click', () => { if (scene) void switchInstrument('piano'); });
+element('instrument-drums').addEventListener('click', () => { if (scene) void switchInstrument('drums'); });
 video.addEventListener('resize', () => handPipeline.invalidate());
 video.addEventListener('error', () => handCamera.stop(`Error de vídeo para manos (código ${video.error?.code ?? '?'})`));
 canvas.addEventListener('click', () => { if (expanded) controls.show(); });

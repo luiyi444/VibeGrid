@@ -1266,8 +1266,13 @@ test('entrada virtual cancela gráficos/cámara/modelo tardíos y conserva visor
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'DOM 12B simulado',mediaDevices:{getUserMedia:()=>cameraRequest.promise}}});
     globalThis.location={protocol:'https:'};
     const fakeScene=`data:text/javascript;base64,${Buffer.from('await globalThis.__virtualTestGate; export function createVirtualScene(){return globalThis.__virtualTestScene.create();}').toString('base64')}`;
+    const fakeDrumScene=`data:text/javascript;base64,${Buffer.from('await globalThis.__virtualTestGate; export function createDrumScene(){return globalThis.__virtualTestScene.create();}').toString('base64')}`;
+    const fakeDrumAudio=`data:text/javascript;base64,${Buffer.from('export class VirtualDrumAudio{constructor(cb){this.cb=cb;} enable(){this.cb({ready:true,busy:false,enabled:true,message:"Audio listo (batería)"});} disable(){this.cb({ready:false,busy:false,enabled:false,message:"Audio desactivado (batería)"});} silence(){} setVolume(){}}').toString('base64')}`;
+    const fakeDrumController=`data:text/javascript;base64,${Buffer.from('export class VirtualDrumController{update(){}} release(){}').toString('base64')}`;
     await import(await moduleUrl('virtual-main',{'./orientation':await moduleUrl('orientation',{'./orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl}),
-      './orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl,'./visor-controls':await moduleUrl('visor-controls'),'./virtual-scene.js':fakeScene,
+      './orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl,'./visor-controls':await moduleUrl('visor-controls'),
+      './virtual-scene.js':fakeScene,'./virtual-drum-scene.js':fakeDrumScene,
+      './virtual-drum-audio':fakeDrumAudio,'./virtual-drum-controller':fakeDrumController,
       './camera':await moduleUrl('camera',{'./config':config}), './hands':await moduleUrl('hands'),
       './mediapipe-loader':`data:text/javascript;base64,${Buffer.from('export const loadHandTask=(signal)=>globalThis.__virtualTestHandFactory(signal);').toString('base64')}`,
       './virtual-hand':await moduleUrl('virtual-hand',{'./config':config,'./virtual-config':virtualConfigUrl}),
@@ -1326,10 +1331,12 @@ function frameForTarget(stage,aspect) {
   points[8]={x,y,z:0};return {points,width:640,height:360,timestamp:0};
 }
 test('viewports normal/doble son iguales, separados y no cambian cámara por ojo',()=>{
-  assert.deepEqual(virtualViewports(1000,500,false),[{x:0,y:0,width:1000,height:500}]);
+  assert.deepEqual(virtualViewports(1000,500,false),[{x:0,y:0,width:1000,height:500,mirrored:false}]);
   const views=virtualViewports(1000,500,true);
   assert.equal(views.length,2);assert.equal(views[0].width,views[1].width);assert.equal(views[1].x-views[0].width,16);
   assert.equal(views[1].x+views[1].width,1000);
+  assert.equal(views[0].mirrored,false);
+  assert.equal(views[1].mirrored,false);
 });
 test('proyección de cámara a vista conserva proporción, origen y no refleja la mano',()=>{
   nearVector(Object.values(handPointToNdc({x:.5,y:.5},16/9,1)),[0,0]);

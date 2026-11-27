@@ -30,11 +30,19 @@
         </div>
         <div class="viewer-controls">
           <button id="virtual-split" type="button" aria-pressed="false" disabled>Vista doble</button>
+          <button id="virtual-mirror" type="button" aria-pressed="false" disabled>Vista espejo</button>
           <button id="virtual-bring-front" type="button" disabled>Traer instrumento al frente</button>
           <button id="virtual-expand" type="button" aria-pressed="false">Ampliar escena</button>
           <button id="virtual-fullscreen" type="button" disabled>Pantalla completa</button>
           <button id="virtual-hide" class="expanded-only" type="button" disabled>Ocultar controles</button>
         </div>
+        <fieldset id="instrument-controls" disabled>
+          <legend>Instrumento</legend>
+          <div class="viewer-controls">
+            <button id="instrument-piano" type="button" aria-pressed="true">Piano</button>
+            <button id="instrument-drums" type="button" aria-pressed="false">Batería</button>
+          </div>
+        </fieldset>
         <fieldset id="virtual-hand-controls">
           <legend>Ambas manos · piano gestual</legend>
           <div class="viewer-controls">

@@ -2,7 +2,7 @@ import {
   Scene, Color, Fog, PerspectiveCamera, Group, Mesh, BoxGeometry, TorusGeometry,
   MeshStandardMaterial, HemisphereLight, DirectionalLight, GridHelper, WebGLRenderer,
   OrthographicCamera, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial,
-  LineSegments, LineBasicMaterial, Raycaster, Vector2, Vector3, Quaternion,
+  LineSegments, LineBasicMaterial, Raycaster, Vector2, Vector3, Quaternion, Matrix4,
 } from 'three';
 
 /**
@@ -58,15 +58,19 @@ export function buildVirtualStage() {
 }
 
 /** Dos viewports iguales, sin separar ojos ni desplazar cámara (no estéreo). */
-export function virtualViewports(width, height, split, gapPixels = 16) {
+export function virtualViewports(width, height, split, gapPixels = 16, mirrored = false) {
   const gap = Math.min(gapPixels, width / 4), eye = (width - gap) / 2;
-  return split ? [{ x: 0, y: 0, width: eye, height }, { x: eye + gap, y: 0, width: eye, height }]
-    : [{ x: 0, y: 0, width, height }];
+  if (!split) return [{ x: 0, y: 0, width, height, mirrored: false }];
+  return mirrored
+    ? [{ x: 0, y: 0, width: eye, height, mirrored: true }, { x: eye + gap, y: 0, width: eye, height, mirrored: false }]
+    : [{ x: 0, y: 0, width: eye, height, mirrored: false }, { x: eye + gap, y: 0, width: eye, height, mirrored: false }];
 }
 /** Imagen contenida sin recorte ni espejo -> coordenadas normalizadas de vista. */
-export function handPointToNdc(point, imageAspect, viewAspect) {
+export function handPointToNdc(point, imageAspect, viewAspect, mirrored = false) {
   const width = Math.min(1, imageAspect / viewAspect), height = Math.min(1, viewAspect / imageAspect);
-  return { x: (point.x * 2 - 1) * width, y: (1 - point.y * 2) * height };
+  const x = (point.x * 2 - 1) * width;
+  const y = (1 - point.y * 2) * height;
+  return { x: mirrored ? -x : x, y: mirrored ? -y : y };
 }
 // Proyección y raycast separados del renderer: probables con Three real sin GPU.
 export function createHandSelection(camera, instrument, target) {
@@ -90,13 +94,16 @@ export function createHandSelection(camera, instrument, target) {
     hud, hudCamera,
     /** @param {HandFrame | null} value */
     setFrame(value) { frame = value; },
-    update(viewAspect) {
+    /** @param {number} viewAspect
+     * @param {boolean} [mirrored]
+     */
+    update(viewAspect, mirrored = false) {
       const valid = frame && frame.points.length === 21 && frame.width > 0 && frame.height > 0
         && frame.points.every((p) => [p.x, p.y, p.z].every(Number.isFinite));
       points.visible = lines.visible = !!valid; tip.visible = false;
       let cursor = null, hovering = false;
       if (valid) {
-        const mapped = frame.points.map((p) => handPointToNdc(p, frame.width / frame.height, viewAspect));
+        const mapped = frame.points.map((p) => handPointToNdc(p, frame.width / frame.height, viewAspect, mirrored));
         pointGeometry.attributes.position.array.set(mapped.flatMap((p) => [p.x, p.y, 0])); pointGeometry.attributes.position.needsUpdate = true;
         lineGeometry.attributes.position.array.set(pairs.flatMap(([a, b]) => [mapped[a].x, mapped[a].y, 0, mapped[b].x, mapped[b].y, 0])); lineGeometry.attributes.position.needsUpdate = true;
         const index = frame.points[8];
@@ -126,10 +133,17 @@ export function placeVirtualInstrument(instrument, anchor, value) {
 }
 export function renderVirtualViews(renderer, scene, camera, hud, hudCamera, regions, showHand) {
   renderer.setScissorTest(false); renderer.clear();
+  const mirrorMatrix = new Matrix4().makeScale(-1, -1, 1);
   for (const rect of regions) {
     renderer.setViewport(rect.x, rect.y, rect.width, rect.height);
     renderer.setScissor(rect.x, rect.y, rect.width, rect.height); renderer.setScissorTest(true);
+    if (rect.mirrored) {
+      camera.projectionMatrix.multiply(mirrorMatrix);
+    }
     renderer.autoClear = true; renderer.render(scene, camera);
+    if (rect.mirrored) {
+      camera.projectionMatrix.multiply(mirrorMatrix);
+    }
     if (showHand) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(hud, hudCamera); }
   }
   renderer.autoClear = true; renderer.setScissorTest(false);
@@ -145,7 +159,7 @@ export function renderVirtualViews(renderer, scene, camera, hud, hudCamera, regi
 export function createVirtualScene(canvas, onFrame, onFailure, options, onSelection = () => {}) {
   const { scene, camera, instrument, target } = buildVirtualStage();
   const selection = createPianoSelection(camera, instrument, target);
-  let renderer, split = false, regions = [], width = 1, height = 1;
+  let renderer, split = false, mirrored = false, regions = [], width = 1, height = 1;
   const anchor = new Quaternion();
   let placement = null;
   const applyPlacement = () => {
@@ -171,7 +185,7 @@ export function createVirtualScene(canvas, onFrame, onFailure, options, onSelect
     const bounds = canvas.getBoundingClientRect();
     width = Math.max(1, Math.round(bounds.width)); height = Math.max(1, Math.round(bounds.height));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.maxPixelRatio)); renderer.setSize(width, height, false);
-    regions = virtualViewports(width, height, split, options.splitGapPixels ?? 16);
+    regions = virtualViewports(width, height, split, options.splitGapPixels ?? 16, mirrored);
     camera.aspect = regions[0].width / height; camera.updateProjectionMatrix();
   }
   const observer = new ResizeObserver(resize); observer.observe(canvas); resize();
@@ -183,6 +197,8 @@ export function createVirtualScene(canvas, onFrame, onFailure, options, onSelect
     placeInFront() { anchor.copy(camera.quaternion); applyPlacement(); },
     /** @param {boolean} value */
     setSplit(value) { split = value; resize(); },
+    /** @param {boolean} value */
+    setMirrored(value) { mirrored = value; resize(); },
     /** @param {boolean} value */
     setHandMode(value) {
       target.visible = false; // El piano completo permanece visible.
@@ -201,13 +217,17 @@ export function createVirtualScene(canvas, onFrame, onFailure, options, onSelect
           onFrame(now, rate); // Una captura/inferencia/actualización antes de dibujar vistas.
           if (now - previous < 1000 / options.maxFramesPerSecond) return;
           previous = now;
-          const state = selection.update(camera.aspect); onSelection(state);
+          const state = selection.update(camera.aspect, mirrored); onSelection(state);
           renderVirtualViews(renderer, scene, camera, selection.hud, selection.hudCamera, regions, state.visible);
           frames++;
           if (rateStart < 0) rateStart = now;
           if (now - rateStart >= 1000) { rate = Math.round(frames * 1000 / (now - rateStart)); frames = 0; rateStart = now; }
         } catch (error) { onFailure(`Fallo de escena/manos: ${error instanceof Error ? error.message : String(error)}`); }
       });
+    },
+    stop() {
+      if (disposed) return;
+      renderer.setAnimationLoop(null);
     },
     dispose() {
       if (disposed) return;
@@ -246,8 +266,11 @@ export function createPianoSelection(camera, instrument, target) {
     },
     /** @param {number[]} notes */
     setPressed(notes) { pressed = new Set(notes); paint(hovered); },
-    update(viewAspect) {
-      const states = overlays.map((overlay) => overlay.update(viewAspect));
+    /** @param {number} viewAspect
+     * @param {boolean} [mirrored]
+     */
+    update(viewAspect, mirrored = false) {
+      const states = overlays.map((overlay) => overlay.update(viewAspect, mirrored));
       const hands = frame?.hands ?? (frame ? [frame.points] : []), hits = [], positions = [], selected = new Set();
       instrument.updateWorldMatrix(true, true); camera.updateWorldMatrix(true, false);
       hands.slice(0,2).forEach((hand,h) => {
@@ -255,7 +278,7 @@ export function createPianoSelection(camera, instrument, target) {
         for (const [i,finger] of ['index','middle','ring'].entries()) {
           const p = hand[8+i*4]; let key = null;
           if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) {
-            const cursor = handPointToNdc(p,frame.width/frame.height,viewAspect);
+            const cursor = handPointToNdc(p,frame.width/frame.height,viewAspect,mirrored);
             positions.push(cursor.x,cursor.y,0);
             ray.setFromCamera(new Vector2(cursor.x,cursor.y),camera);
             const first = ray.intersectObjects(instrument.children.filter((o) => o.visible),false)[0];

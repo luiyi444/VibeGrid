@@ -19,3 +19,26 @@ export const virtualPianoConfig = {
   leaseSeconds: .4, maxHoldSeconds: 3, releaseSeconds: .045,
 };
 export const virtualNotes = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+
+// Configuración de la batería: golpes percusivos transitorios.
+export const virtualDrumConfig = {
+  // Piezas y su velocidad máxima de golpeo (para estimación de velocidad).
+  pieces: ['kick', 'snare', 'tom1', 'tom2', 'floortom', 'hihat', 'crash', 'ride'] as const,
+  // Debounce: misma pieza + misma mano + mismo dedo en 80ms = un solo golpe.
+  hitDebounceMs: 80,
+  // Cooldown mínimo entre golpes en la misma pieza.
+  hitCooldownMs: 50,
+  // Umbrales de flexión para "golpear" (reutiliza lógica del piano).
+  pressDelta: 22,
+  releaseDelta: 8,
+  confirmationMs: 70,
+  minSamples: 2,
+  // Distancia máxima de salto de muñeca entre frames.
+  maxWristJump: .22,
+  closeWrists: .09,
+  ambiguityMargin: .025,
+  // Rango de calibración.
+  calibrationWindowMs: 900,
+  calibrationSamples: 5,
+  calibrationSpread: 14,
+} as const;
