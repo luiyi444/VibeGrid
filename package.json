@@ -1,0 +1,26 @@
+{
+  "name": "visionhub",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run check:assets && npm run typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "node tests/runtime.test.mjs",
+    "prepare:hands": "node scripts/prepare-hands.mjs",
+    "check:assets": "node scripts/prepare-hands.mjs --check"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.3.7"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.2",
+    "three": "0.180.0"
+  }
+}

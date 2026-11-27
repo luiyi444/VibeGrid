@@ -1,0 +1,26 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.DS_Store
+.tmp/
+
+# Binarios regenerables desde paquete fijado y modelo oficial (ver docs).
+public/mediapipe/
+
+# Documentación pública; los demás Markdown permanecen solo en local.
+*.md
+*.MD
+!/README.md
+!/docs/02-preparacion-y-ejecucion.md
+!/docs/03-arquitectura.md
+
+# Configuración local de herramientas y archivos temporales.
+.codex/
+.agents/
+*.swp
+*.swo
+*.part

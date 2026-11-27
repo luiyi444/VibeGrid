@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Prototipo universitario de visión por computador e interacción mediante manos." />
+    <title>NeuraView · Fase 11A · Lienzo sin SVG</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Volver al espacio virtual 3D (Fase 12A)</a></p>
+      <p class="eyebrow">VISIONHUB / PROTOTIPO UNIVERSITARIO</p>
+      <h1>NeuraView</h1>
+      <p class="intro">Explorando visión por computador e interacción mediante manos, paso a paso.</p>
+      <section aria-labelledby="phase-title">
+        <p class="badge">Fase 11A · Lienzo sin SVG</p>
+        <h2 id="phase-title">Coloca un lienzo sobre una superficie real.</h2>
+        <p>Inicia cámara y pulsa Seleccionar superficie. En la imagen congelada marca cuatro esquinas: superior izquierda, superior derecha, inferior derecha e inferior izquierda. Mantén el teléfono quieto al terminar. Si acepta la zona, el vídeo vuelve y confirma textura antes de mostrar cuadrícula. Si la rechaza, conserva los cuatro puntos en rojo y explica el motivo; usa Volver al vídeo para elegir otra superficie.</p>
+        <p class="note">Usa una superficie plana con detalles visibles repartidos por toda la zona. Mesa lisa, reflejos, movimientos rápidos o manos que tapan textura pueden impedirlo. No requiere imprimir nada. La prueba física de 11A fue insatisfactoria; esta revisión aclara los rechazos, no valida el seguimiento. Este laboratorio no conecta piano ni audio; no mide profundidad ni contacto y no conserva el ancla fuera de vista.</p>
+      </section>
+      <section id="camera-section" aria-labelledby="camera-title">
+        <h2 id="camera-title">Cámara / visor dividido</h2>
+        <div id="viewer" class="viewer">
+          <video id="camera-source" class="camera-source" autoplay muted playsinline aria-hidden="true"></video>
+          <canvas id="camera-canvas" tabindex="-1" aria-label="Imagen de cámara, normal o duplicada en dos regiones"></canvas>
+          <div id="viewer-overlay" class="viewer-overlay">
+          <div class="viewer-controls" aria-label="Controles del visor">
+            <button id="camera-start" type="button" disabled>Iniciar cámara</button>
+            <button id="camera-stop" type="button" disabled>Detener cámara</button>
+            <button id="split-toggle" type="button" aria-pressed="false" disabled>Vista doble</button>
+            <button id="hide-controls" class="expanded-only" type="button" disabled>Ocultar controles</button>
+            <button id="fullscreen-toggle" type="button" disabled>Pantalla completa</button>
+            <button id="expand-toggle" type="button" aria-pressed="false" disabled>Ampliar visor</button>
+          </div>
+          <div class="viewer-controls" aria-label="Laboratorio sin SVG">
+            <label class="overlay-option"><input id="surface-enabled" type="checkbox" checked /> Lienzo sin SVG</label>
+            <button id="surface-select" type="button" disabled>Seleccionar superficie</button>
+            <button id="surface-cancel" type="button">Volver al vídeo / quitar lienzo</button>
+          </div>
+          <p id="surface-status" role="status">Inicia cámara y selecciona una superficie.</p>
+          <p id="surface-selection">Sin lienzo confirmado</p>
+          <p id="surface-points">0 detalles</p>
+          <p id="surface-error">—</p>
+          <fieldset id="legacy-controls" disabled>
+          <legend>Experimentos anteriores: desactiva Lienzo sin SVG para utilizarlos</legend>
+          <div class="viewer-controls" aria-label="Controles de detección de manos">
+            <button id="hands-start" type="button" disabled>Detectar ambas manos</button>
+            <button id="hands-pause" type="button" disabled>Pausar manos</button>
+            <button id="hands-stop" type="button" disabled>Cerrar detección</button>
+            <label class="overlay-option"><input id="hands-overlay" type="checkbox" checked /> Dibujar puntos</label>
+          </div>
+          <div class="viewer-controls" aria-label="Configuración de interacción">
+            <label class="overlay-option"><input id="interaction-enabled" type="checkbox" checked /> Pulsación con diez dedos (experimental)</label>
+            <button id="finger-calibrate" type="button" disabled>Calibrar dedos elevados</button>
+            <button id="interaction-reset" type="button">Reiniciar contador</button>
+          </div>
+          <div class="viewer-controls" aria-label="Audio del piano mínimo">
+            <button id="audio-enable" type="button">Activar audio</button>
+            <button id="audio-disable" type="button" disabled>Desactivar audio</button>
+            <button id="audio-test" type="button" disabled>Probar Do4</button>
+            <label class="overlay-option">Volumen <input id="audio-volume" type="range" min="0" max="0.25" step="0.01" value="0.08" /></label>
+          </div>
+          <div class="viewer-controls" aria-label="Registro de plano experimental">
+            <label class="overlay-option">Referencia <select id="piano-reference"><option value="integrated">Piano integrado (10A)</option><option value="lateral">Marcador lateral (Fase 9)</option></select></label>
+            <label class="overlay-option"><input id="plane-enabled" type="checkbox" disabled /> Registrar plano</label>
+          </div>
+          </fieldset>
+          <p id="plane-status" role="status">Registro de plano desactivado. Inicia cámara para probar.</p>
+          <p id="audio-status" role="status">Audio desactivado. Pulsa Activar audio.</p>
+          <p id="calibration-status" role="status">Eleva ambas manos abiertas y quietas para calibrar cada dedo.</p>
+          <p id="gesture-status" role="status">Esperando JavaScript…</p>
+          <p id="hands-status" role="status">Esperando JavaScript…</p>
+          <p id="camera-status" role="status">Esperando JavaScript…</p>
+          <p id="fullscreen-status" class="note" role="status">Comprobando pantalla completa…</p>
+          <p class="expanded-only note viewer-hint">Ocultar controles deja libre la cámara. Toca la imagen para recuperarlos; permanecerán visibles hasta pulsar de nuevo Ocultar controles.</p>
+          </div>
+        </div>
+        <p class="note">Gira a horizontal para probar las VR BOX. “Ampliar visor” llena la ventana con controles superpuestos que se recuperan tocando la imagen. Pantalla completa se solicita solo si el navegador la ofrece; en Safari puede conservar las barras.</p>
+        <p class="note">La cámara se detiene al ocultar la página; para volver debes pulsar Iniciar. Las imágenes se procesan solo en este navegador, sin grabación ni envío al servidor.</p>
+      </section>
+      <section aria-labelledby="diagnostic-title">
+        <h2 id="diagnostic-title">Diagnóstico local</h2>
+        <dl>
+          <dt>Versión del prototipo</dt><dd>0.0.0 · Fase 11A · Lienzo sin SVG</dd>
+          <dt>Cámara seleccionada</dt><dd id="camera-detail">Sin captura activa.</dd>
+          <dt>Video decodificado</dt><dd id="video-size">Sin video.</dd>
+          <dt>Composiciones dibujadas por segundo (aproximación)</dt><dd id="render-rate">0</dd>
+          <dt>Manos detectadas (máximo dos)</dt><dd id="hands-count">0</dd>
+          <dt>Tiempo de inferencia (último / media de sesión)</dt><dd id="inference-time">0 ms</dd>
+          <dt>Inferencias por segundo (aproximación)</dt><dd id="inference-rate">0</dd>
+          <dt>Estado del gesto</dt><dd id="gesture-state">Esperando apertura</dd>
+          <dt>Extensión estimada por dedo / reposo</dt><dd id="finger-angle">—</dd>
+          <dt>Tecla seleccionada por cada punta</dt><dd id="selected-key">Ninguna</dd>
+          <dt>Pulsaciones por tecla</dt><dd id="key-counts">0</dd>
+          <dt>Pulsaciones totales</dt><dd id="gesture-count">0</dd>
+          <dt>Notas sonando</dt><dd id="note-state">Liberada</dd>
+          <dt>Colores del marcador encontrados</dt><dd id="plane-colors">0/4</dd>
+          <dt>Tiempo de análisis del marcador</dt><dd id="plane-time">0 ms</dd>
+          <dt>Área del plano de referencia en imagen</dt><dd id="plane-area">Sin referencia registrada</dd>
+          <dt>Modo de piano</dt><dd id="piano-mode">Minipiano fijo en pantalla</dd>
+          <dt>Puntas proyectadas en plano (u,v; orden de detección)</dt><dd id="plane-cursor">—</dd>
+          <dt>Vista</dt><dd id="view-mode">Normal</dd>
+          <dt>Conexión</dt><dd id="connection-status">Pendiente</dd>
+          <dt>Contexto seguro</dt><dd id="secure-status">Pendiente</dd>
+          <dt>Ventana</dt><dd id="viewport-status">Pendiente</dd>
+          <dt>Orientación de la ventana</dt><dd id="orientation-status">Pendiente</dd>
+          <dt>Navegador (identificador declarado)</dt><dd id="browser-status">Pendiente</dd>
+        </dl>
+        <p id="https-status" role="status">Comprobando acceso HTTPS…</p>
+        <p class="note">Estos datos se muestran aquí; el código del prototipo no los envía ni los guarda. Un contexto seguro no garantiza que la cámara funcione.</p>
+      </section>
+      <footer>Fase 11A no validada tras prueba del estudiante. Corrección de rechazo implementada; anclaje práctico sin resolver. Los experimentos anteriores siguen disponibles al desactivar Lienzo sin SVG.</footer>
+      <noscript>Activa JavaScript para realizar la prueba de interacción.</noscript>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

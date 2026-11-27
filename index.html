@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="NeuraView: prueba universitaria de espacio virtual 3D con orientación del teléfono." />
+  <title>NeuraView · Fase 13 · Piano gestual</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<main>
+  <p class="eyebrow">VISIONHUB / LABORATORIO UNIVERSITARIO</p>
+  <h1>NeuraView</h1>
+  <p class="badge">Fase 13 · Piano gestual y vista doble</p>
+  <p class="intro">Piano 3D de una octava: ambas manos, flexión de dedos y sonido local.</p>
+  <p>Inicia escena, cámara y ambas manos. Extiende índice, medio y anular, apunta una tecla y flexiona para tocar; extiende para soltar. Activa audio mediante su botón. Acerca y ajusta el tamaño del instrumento; prueba primero sin sensores, después orientación y Vista doble.</p>
+  <p class="note">Seguimiento de giros sin posición ni contacto físico. Las puntas se proyectan en la vista; la flexión relativa a la palma activa notas. No se mide profundidad real. Sin pinch. Pulgar y meñique se dibujan pero todavía no tocan.</p>
+  <section aria-labelledby="virtual-title">
+    <h2 id="virtual-title">Espacio virtual</h2>
+    <div id="virtual-viewer" class="viewer virtual-viewer">
+      <video id="virtual-hand-source" class="camera-source" autoplay muted playsinline aria-hidden="true"></video>
+      <canvas id="virtual-canvas" tabindex="-1" role="img" aria-label="Escena virtual 3D"></canvas>
+      <div id="virtual-overlay" class="viewer-overlay">
+        <div class="viewer-controls">
+          <button id="scene-start" type="button">Iniciar escena 3D</button>
+          <button id="scene-stop" type="button" disabled>Detener escena</button>
+          <button id="orientation-start" type="button" disabled>Activar orientación</button>
+          <button id="orientation-stop" type="button" disabled>Detener sensores</button>
+          <button id="orientation-recenter" type="button" disabled>Recentrar</button>
+        </div>
+        <div class="viewer-controls">
+          <button id="virtual-split" type="button" aria-pressed="false" disabled>Vista doble</button>
+          <button id="virtual-bring-front" type="button" disabled>Traer instrumento al frente</button>
+          <button id="virtual-expand" type="button" aria-pressed="false">Ampliar escena</button>
+          <button id="virtual-fullscreen" type="button" disabled>Pantalla completa</button>
+          <button id="virtual-hide" class="expanded-only" type="button" disabled>Ocultar controles</button>
+        </div>
+        <fieldset id="virtual-hand-controls">
+          <legend>Ambas manos · piano gestual</legend>
+          <div class="viewer-controls">
+            <button id="virtual-camera-start" type="button" disabled>Iniciar cámara trasera</button>
+            <button id="virtual-camera-stop" type="button" disabled>Detener cámara</button>
+            <button id="virtual-hands-start" type="button" disabled>Detectar ambas manos</button>
+            <button id="virtual-hands-pause" type="button" disabled>Pausar manos</button>
+            <button id="virtual-hands-stop" type="button" disabled>Cerrar detección</button>
+          </div>
+          <p id="virtual-camera-status" role="status">Cámara detenida.</p>
+          <p id="virtual-hands-status" role="status">Detección detenida.</p>
+          <p id="virtual-selection" role="status">Sin punta reciente; tecla sin seleccionar.</p>
+          <p class="note">Cámara para detectar manos; no se muestra como fondo. Puntos amarillos y puntas violetas; tecla verde al apuntar y dorada al pulsar. Su posición es una proyección 2D, no una mano localizada en profundidad. La imagen nunca se envía ni se guarda.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Calibración y sonido</legend>
+          <div class="viewer-controls">
+            <button id="virtual-calibrate-raised" type="button" disabled>Calibrar reposo (3 s)</button>
+            <button id="virtual-calibrate-down" type="button" disabled>Calibrar flexión (3 s)</button>
+            <button id="virtual-audio-enable" type="button" disabled>Activar audio</button>
+            <button id="virtual-audio-disable" type="button" disabled>Desactivar audio</button>
+          </div>
+          <label class="overlay-option">Volumen <input id="virtual-volume" type="range" min="0" max="0.3" step="0.01" value="0.18" /></label>
+          <p id="virtual-calibration-status" role="status">Opcional: primero reposo con dedos extendidos, después flexión. Cada botón espera 3 segundos. Mantén ambas manos visibles; si se pierden se descarta su calibración.</p>
+          <p id="virtual-audio-status" role="status">Audio desactivado. Actívalo mediante un toque.</p>
+          <p class="note">Una octava Do4–Si4 (12 notas). Índice, medio y anular de cada mano; varias notas simultáneas. Sonido sintetizado, sin muestras descargadas. Una nota sostenida se limita a 3 segundos; extiende y vuelve a pulsar.</p>
+        </fieldset>
+        <fieldset id="placement-controls" disabled>
+          <legend>Colocación virtual del instrumento</legend>
+          <label class="overlay-option">Distancia <input id="virtual-distance" type="range" min="1.2" max="7" value="2.8" step="0.1" /></label>
+          <label class="overlay-option">Altura <input id="virtual-height" type="range" min="-1" max="1" value="-0.15" step="0.05" /></label>
+          <label class="overlay-option">Inclinación <input id="virtual-tilt" type="range" min="0" max="65" value="35" step="1" /></label>
+          <label class="overlay-option">Tamaño <input id="virtual-scale" type="range" min="0.5" max="1.6" step="0.05" value="1" /></label>
+          <button id="placement-reset" type="button">Restaurar colocación</button>
+          <p id="placement-values" class="note">Unidades virtuales, no metros medidos.</p>
+        </fieldset>
+        <details class="manual-preview">
+          <summary>Vista manual para probar en Linux</summary>
+          <p class="note">Detén sensores para usar estos controles. La prueba manual no valida el seguimiento del teléfono.</p>
+          <fieldset id="manual-controls" disabled>
+            <label class="overlay-option">Giro <input id="manual-yaw" type="range" min="-160" max="160" value="0" step="1" /></label>
+            <label class="overlay-option">Elevación <input id="manual-pitch" type="range" min="-50" max="50" value="0" step="1" /></label>
+            <p id="manual-values" class="note">Vista manual, sin sensores.</p>
+          </fieldset>
+        </details>
+        <p id="scene-status" role="status">Escena detenida. Pulsa Iniciar escena 3D.</p>
+        <p id="orientation-status" role="status">Sensores detenidos.</p>
+        <p id="orientation-warning" class="sensor-warning" hidden>Sin orientación activa: la vista está fija. Reintenta sensores o recentra cuando lleguen lecturas.</p>
+        <p id="fullscreen-support" class="note">Comprobando soporte de pantalla completa…</p>
+        <p class="expanded-only note viewer-hint">Ocultar controles deja libre la escena. Toca para recuperarlos; solo el botón los vuelve a ocultar.</p>
+      </div>
+    </div>
+  </section>
+  <section aria-labelledby="virtual-diagnostic-title">
+    <h2 id="virtual-diagnostic-title">Diagnóstico local</h2>
+    <dl>
+      <dt>Versión</dt><dd>0.0.0 · Fase 13 · Three.js 0.180.0</dd>
+      <dt>Vista</dt><dd id="virtual-view-mode">Normal</dd>
+      <dt>Cámara para manos</dt><dd id="virtual-camera-detail">Sin captura</dd>
+      <dt>Mano proyectada</dt><dd id="virtual-hand-frame">Sin mano reciente</dd>
+      <dt>Detección</dt><dd id="virtual-hands-metrics">0/2 manos</dd>
+      <dt>Estado del gesto</dt><dd id="virtual-pointer">—</dd>
+      <dt>Notas pulsadas</dt><dd id="virtual-notes">Ninguna</dd>
+      <dt>Dedos y flexión</dt><dd id="virtual-finger-state">Sin manos recientes</dd>
+      <dt>Fuente de la vista</dt><dd id="orientation-mode">Vista manual / sensores sin activar</dd>
+      <dt>Ángulos declarados por el navegador</dt><dd id="orientation-values">Sin lecturas válidas</dd>
+      <dt>Lecturas recibidas</dt><dd id="orientation-rate">0</dd>
+      <dt>Fotogramas renderizados por segundo (aprox.)</dt><dd id="scene-rate">0</dd>
+      <dt>Resolución de dibujo</dt><dd id="scene-size">Sin escena</dd>
+      <dt>Acceso</dt><dd id="virtual-connection">Pendiente</dd>
+      <dt>Navegador declarado</dt><dd id="virtual-browser">Pendiente</dd>
+    </dl>
+    <p class="note">Cámara solo por botón, sin micrófono. No guarda ni transmite imágenes o lecturas. Si ocultas la página, escena, cámara, modelo y sensores se detienen; reinicia con los botones.</p>
+  </section>
+  <p><a href="/laboratorio.html">Abrir experimentos anteriores de cámara y manos</a>. El registro de plano sin marcador de Fase 11A no quedó validado.</p>
+  <footer>Fase 13: probar ambas manos, pulsación/liberación, acordes y calibración en vista normal/doble. No es AR anclada al entorno ni VR con posición 6DoF.</footer>
+  <noscript>Activa JavaScript para ejecutar la prueba.</noscript>
+</main>
+<script type="module" src="/src/virtual-main.ts"></script>
+</body>
+</html>

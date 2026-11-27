@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="144mm" viewBox="0 0 400 320">
+  <title>VisionHUB: marcador experimental de plano</title>
+  <desc>Magenta arriba izquierda, cian arriba derecha, verde abajo derecha, naranja abajo izquierda. Conservar todos los colores y el patrón central.</desc>
+  <rect width="400" height="320" fill="white"/>
+  <rect x="28" y="28" width="344" height="244" fill="white" stroke="black" stroke-width="5"/>
+  <circle cx="60" cy="60" r="23" fill="#d000c0"/>
+  <circle cx="340" cy="60" r="23" fill="#00bfe0"/>
+  <circle cx="340" cy="240" r="23" fill="#00a844"/>
+  <circle cx="60" cy="240" r="23" fill="#f07800"/>
+  <g fill="black">
+    <rect x="130" y="102" width="28" height="24"/>
+    <rect x="242" y="102" width="28" height="24"/>
+    <rect x="186" y="138" width="28" height="24"/>
+    <rect x="130" y="174" width="28" height="24"/>
+    <rect x="242" y="174" width="28" height="24"/>
+  </g>
+  <text x="200" y="300" text-anchor="middle" font-family="sans-serif" font-size="14" fill="black">VisionHUB · Plano experimental · Conservar colores</text>
+</svg>

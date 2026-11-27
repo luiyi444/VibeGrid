@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280mm" height="144mm" viewBox="0 0 700 360">
+<title>NeuraView · Piano integrado · Fase 10A</title>
+<desc>Cinco teclas bajo un panel superior con cuatro indicadores de color y patrón inverso de registro. Conservar todo el instrumento y sus proporciones. No mide profundidad ni contacto.</desc>
+<rect width="700" height="360" fill="white"/>
+<rect x="15" y="10" width="670" height="340" rx="10" fill="#17212d"/>
+<rect x="210" y="44" width="280" height="52" fill="white"/>
+<circle cx="50" cy="30" r="14" fill="#d000c0"/>
+<circle cx="650" cy="30" r="14" fill="#00bfe0"/>
+<circle cx="650" cy="110" r="14" fill="#00a844"/>
+<circle cx="50" cy="110" r="14" fill="#f07800"/>
+<rect x="333.000" y="48.000" width="34" height="12" fill="black"/>
+<rect x="213.000" y="64.000" width="34" height="12" fill="black"/>
+<rect x="453.000" y="64.000" width="34" height="12" fill="black"/>
+<rect x="333.000" y="80.000" width="34" height="12" fill="black"/>
+<text x="350" y="126" text-anchor="middle" font-family="sans-serif" font-size="12" fill="white">NEURAVIEW · PIANO</text>
+<rect x="32.560" y="140.000" width="122.880" height="200.000" rx="3" fill="#f5f7fa" stroke="#152236"/>
+<text x="94.000" y="300" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#152236">Do4</text>
+<rect x="160.560" y="140.000" width="122.880" height="200.000" rx="3" fill="#f5f7fa" stroke="#152236"/>
+<text x="222.000" y="300" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#152236">Re4</text>
+<rect x="288.560" y="140.000" width="122.880" height="200.000" rx="3" fill="#f5f7fa" stroke="#152236"/>
+<text x="350.000" y="300" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#152236">Mi4</text>
+<rect x="416.560" y="140.000" width="122.880" height="200.000" rx="3" fill="#f5f7fa" stroke="#152236"/>
+<text x="478.000" y="300" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#152236">Fa4</text>
+<rect x="544.560" y="140.000" width="122.880" height="200.000" rx="3" fill="#f5f7fa" stroke="#152236"/>
+<text x="606.000" y="300" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#152236">Sol4</text>
+</svg>
