@@ -209,6 +209,8 @@ export function createVirtualScene(canvas, onFrame, onFailure, options, onSelect
     setHandFrame(value) { selection.setFrame(value); },
     /** @param {number[]} notes */
     setPressed(notes) { selection.setPressed(notes); },
+    /** @param {number[]} noteIndices */
+    setScaleHighlight(noteIndices) { selection.setScaleHighlight(noteIndices); },
     start() {
       if (disposed) return;
       renderer.setAnimationLoop((now) => {
@@ -247,12 +249,12 @@ export function createPianoSelection(camera, instrument, target) {
   const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(18), 3));
   const tips = new Points(geometry, new PointsMaterial({ color: '#d5c3ff', size: 11, sizeAttenuation: false, depthTest: false, depthWrite: false }));
   tips.frustumCulled = false; tips.renderOrder = 4; hud.add(tips);
-  const ray = new Raycaster(); let frame = null, pressed = new Set(), hovered = new Set();
+  const ray = new Raycaster(); let frame = null, pressed = new Set(), hovered = new Set(), scaleHighlight = new Set();
   const keys = instrument.children.filter((o) => Number.isInteger(o.userData.note));
   const paint = (selected) => keys.forEach((key) => {
-    const active = pressed.has(key.userData.note), hover = selected.has(key.userData.note);
-    key.material.color.set(active ? '#edbf62' : hover ? '#7ce6ca' : key.name === 'tecla-negra' ? '#10131c' : '#f5f7fb');
-    key.material.emissive.set(active ? '#5b3210' : hover ? '#164b3b' : '#000000');
+    const active = pressed.has(key.userData.note), hover = selected.has(key.userData.note), inScale = scaleHighlight.has(key.userData.note);
+    key.material.color.set(active ? '#edbf62' : hover ? '#7ce6ca' : inScale ? '#7c9eff' : key.name === 'tecla-negra' ? '#10131c' : '#f5f7fb');
+    key.material.emissive.set(active ? '#5b3210' : hover ? '#164b3b' : inScale ? '#1a2a5b' : '#000000');
     // Feedback solo de color: no alterar la geometría usada por raycast al pulsar.
   });
   return {
@@ -266,6 +268,8 @@ export function createPianoSelection(camera, instrument, target) {
     },
     /** @param {number[]} notes */
     setPressed(notes) { pressed = new Set(notes); paint(hovered); },
+    /** @param {number[]} noteIndices */
+    setScaleHighlight(noteIndices) { scaleHighlight = new Set(noteIndices); paint(hovered); },
     /** @param {number} viewAspect
      * @param {boolean} [mirrored]
      */

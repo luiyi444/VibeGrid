@@ -1,6 +1,7 @@
 import { OrientationController, browserOrientationEnvironment } from './orientation';
 import { manualRotation, frontRotation } from './orientation-math';
 import { virtualConfig, virtualNotes, virtualDrumConfig } from './virtual-config';
+import { getScaleNotes, SCALES } from './scale-config';
 import { createVisorControls } from './visor-controls';
 import { CameraController } from './camera';
 import { HandController } from './hands';
@@ -66,6 +67,8 @@ const orientation = new OrientationController(environment, (rotation) => scene?.
 });
 type Instrument = 'piano' | 'drums';
 let currentInstrument: Instrument = 'piano';
+let scaleRoot = 0;
+let scaleType = 'Mayor';
 
 const piano = new VirtualPianoController();
 let audioReady = false, audioBusy = false, audioEnabled = false;
@@ -93,6 +96,11 @@ function resetPiano(): void {
   if (calibrating) element('virtual-calibration-status').textContent = 'Calibración cancelada al perder/recolocar manos o escena.';
   calibrationTimer = undefined; calibrating = false;
   element('virtual-notes').textContent = 'Ninguna';
+}
+function applyScale(): void {
+  const notes = getScaleNotes(scaleRoot, scaleType);
+  scene?.setScaleHighlight(notes);
+  try { localStorage.setItem('vibegrid-scale', JSON.stringify({ root: scaleRoot, type: scaleType })); } catch { /* private mode */ }
 }
 function resetDrum(): void {
   drumController.release(); drumAudio.silence();
@@ -165,6 +173,7 @@ function syncButtons(): void {
   element<HTMLButtonElement>('instrument-piano').setAttribute('aria-pressed', currentInstrument === 'piano' ? 'true' : 'false');
   element<HTMLButtonElement>('instrument-drums').setAttribute('aria-pressed', currentInstrument === 'drums' ? 'true' : 'false');
   element<HTMLFieldSetElement>('instrument-controls').disabled = !scene;
+  element<HTMLFieldSetElement>('scale-controls').disabled = !scene || currentInstrument === 'drums';
   element<HTMLButtonElement>('virtual-mirror').disabled = !scene;
 }
 function applyPlacement(): void {
@@ -287,7 +296,7 @@ startButton.addEventListener('click', async () => {
     }, (message) => stopScene(message), virtualConfig, (hit) => {
       drumController.update(null, [hit]);
     });
-    applyPlacement(); applyManual(); scene.setSplit(split); scene.setHandMode(handMode); scene.start();
+    applyPlacement(); applyManual(); applyScale(); scene.setSplit(split); scene.setHandMode(handMode); scene.start();
     drumScene.setSplit(split); drumScene.setHandMode(handMode);
     sceneMessage.textContent = 'Escena 3D activa. Activa orientación o explora con vista manual. Activa cámara y ambas manos. Extiende, apunta y flexiona; activa audio mediante su botón.';
     controls.setCameraReady(true);
@@ -342,6 +351,25 @@ element('virtual-hands-pause').addEventListener('click', () => hands.pause());
 element('virtual-hands-stop').addEventListener('click', () => hands.stop());
 element('instrument-piano').addEventListener('click', () => { if (scene) void switchInstrument('piano'); });
 element('instrument-drums').addEventListener('click', () => { if (scene) void switchInstrument('drums'); });
+element<HTMLSelectElement>('scale-root').addEventListener('change', (e) => {
+  scaleRoot = Number((e.target as HTMLSelectElement).value);
+  applyScale();
+});
+element<HTMLSelectElement>('scale-type').addEventListener('change', (e) => {
+  scaleType = (e.target as HTMLSelectElement).value;
+  applyScale();
+});
+try {
+  const saved = localStorage.getItem('vibegrid-scale');
+  if (saved) {
+    const { root, type } = JSON.parse(saved);
+    if (typeof root === 'number' && SCALES[type]) {
+      scaleRoot = root; scaleType = type;
+      element<HTMLSelectElement>('scale-root').value = String(root);
+      element<HTMLSelectElement>('scale-type').value = type;
+    }
+  }
+} catch { /* localStorage unavailable */ }
 video.addEventListener('resize', () => handPipeline.invalidate());
 video.addEventListener('error', () => handCamera.stop(`Error de vídeo para manos (código ${video.error?.code ?? '?'})`));
 canvas.addEventListener('click', () => { if (expanded) controls.show(); });

@@ -17,40 +17,73 @@
   <p class="note">Seguimiento de giros sin posición ni contacto físico. Las puntas se proyectan en la vista; la flexión relativa a la palma activa notas. No se mide profundidad real. Sin pinch. Pulgar y meñique se dibujan pero todavía no tocan.</p>
   <section aria-labelledby="virtual-title">
     <h2 id="virtual-title">Espacio virtual</h2>
-    <div id="virtual-viewer" class="viewer virtual-viewer">
+    <div id="virtual-viewer" class="viewer virtual-viewer" data-active="false">
       <video id="virtual-hand-source" class="camera-source" autoplay muted playsinline aria-hidden="true"></video>
       <canvas id="virtual-canvas" tabindex="-1" role="img" aria-label="Escena virtual 3D"></canvas>
       <div id="virtual-overlay" class="viewer-overlay">
         <div class="viewer-controls">
-          <button id="scene-start" type="button">Iniciar escena 3D</button>
-          <button id="scene-stop" type="button" disabled>Detener escena</button>
+          <button id="scene-start" type="button" class="primary">Iniciar escena 3D</button>
+          <button id="scene-stop" type="button" disabled class="danger">Detener escena</button>
           <button id="orientation-start" type="button" disabled>Activar orientación</button>
-          <button id="orientation-stop" type="button" disabled>Detener sensores</button>
+          <button id="orientation-stop" type="button" disabled class="danger">Detener sensores</button>
           <button id="orientation-recenter" type="button" disabled>Recentrar</button>
         </div>
         <div class="viewer-controls">
-          <button id="virtual-split" type="button" aria-pressed="false" disabled>Vista doble</button>
-          <button id="virtual-mirror" type="button" aria-pressed="false" disabled>Vista espejo</button>
-          <button id="virtual-bring-front" type="button" disabled>Traer instrumento al frente</button>
-          <button id="virtual-expand" type="button" aria-pressed="false">Ampliar escena</button>
-          <button id="virtual-fullscreen" type="button" disabled>Pantalla completa</button>
+          <button id="virtual-split" type="button" aria-pressed="false" disabled class="secondary">Vista doble</button>
+          <button id="virtual-mirror" type="button" aria-pressed="false" disabled class="secondary">Vista espejo</button>
+          <button id="virtual-bring-front" type="button" disabled class="secondary">Traer instrumento al frente</button>
+          <button id="virtual-expand" type="button" aria-pressed="false" class="secondary">Ampliar escena</button>
+          <button id="virtual-fullscreen" type="button" disabled class="secondary">Pantalla completa</button>
           <button id="virtual-hide" class="expanded-only" type="button" disabled>Ocultar controles</button>
         </div>
         <fieldset id="instrument-controls" disabled>
           <legend>Instrumento</legend>
           <div class="viewer-controls">
-            <button id="instrument-piano" type="button" aria-pressed="true">Piano</button>
-            <button id="instrument-drums" type="button" aria-pressed="false">Batería</button>
+            <button id="instrument-piano" type="button" aria-pressed="true" class="secondary">Piano</button>
+            <button id="instrument-drums" type="button" aria-pressed="false" class="secondary">Batería</button>
+          </div>
+        </fieldset>
+        <fieldset id="scale-controls" disabled>
+          <legend>Escala</legend>
+          <div class="viewer-controls">
+            <label class="overlay-option">
+              Tónica
+              <select id="scale-root">
+                <option value="0">Do</option>
+                <option value="1">Do♯</option>
+                <option value="2">Re</option>
+                <option value="3">Re♯</option>
+                <option value="4">Mi</option>
+                <option value="5">Fa</option>
+                <option value="6">Fa♯</option>
+                <option value="7">Sol</option>
+                <option value="8">Sol♯</option>
+                <option value="9">La</option>
+                <option value="10">La♯</option>
+                <option value="11">Si</option>
+              </select>
+            </label>
+            <label class="overlay-option">
+              Tipo
+              <select id="scale-type">
+                <option value="Mayor">Mayor</option>
+                <option value="Menor">Menor</option>
+                <option value="Pentatónica mayor">Pentatónica mayor</option>
+                <option value="Pentatónica menor">Pentatónica menor</option>
+                <option value="Cromática">Cromática</option>
+                <option value="Blues">Blues</option>
+              </select>
+            </label>
           </div>
         </fieldset>
         <fieldset id="virtual-hand-controls">
           <legend>Ambas manos · piano gestual</legend>
           <div class="viewer-controls">
-            <button id="virtual-camera-start" type="button" disabled>Iniciar cámara trasera</button>
-            <button id="virtual-camera-stop" type="button" disabled>Detener cámara</button>
-            <button id="virtual-hands-start" type="button" disabled>Detectar ambas manos</button>
-            <button id="virtual-hands-pause" type="button" disabled>Pausar manos</button>
-            <button id="virtual-hands-stop" type="button" disabled>Cerrar detección</button>
+            <button id="virtual-camera-start" type="button" disabled class="secondary">Iniciar cámara trasera</button>
+            <button id="virtual-camera-stop" type="button" disabled class="danger">Detener cámara</button>
+            <button id="virtual-hands-start" type="button" disabled class="primary">Detectar ambas manos</button>
+            <button id="virtual-hands-pause" type="button" disabled class="secondary">Pausar manos</button>
+            <button id="virtual-hands-stop" type="button" disabled class="danger">Cerrar detección</button>
           </div>
           <p id="virtual-camera-status" role="status">Cámara detenida.</p>
           <p id="virtual-hands-status" role="status">Detección detenida.</p>
@@ -60,10 +93,10 @@
         <fieldset>
           <legend>Calibración y sonido</legend>
           <div class="viewer-controls">
-            <button id="virtual-calibrate-raised" type="button" disabled>Calibrar reposo (3 s)</button>
-            <button id="virtual-calibrate-down" type="button" disabled>Calibrar flexión (3 s)</button>
-            <button id="virtual-audio-enable" type="button" disabled>Activar audio</button>
-            <button id="virtual-audio-disable" type="button" disabled>Desactivar audio</button>
+            <button id="virtual-calibrate-raised" type="button" disabled class="secondary">Calibrar reposo (3 s)</button>
+            <button id="virtual-calibrate-down" type="button" disabled class="secondary">Calibrar flexión (3 s)</button>
+            <button id="virtual-audio-enable" type="button" disabled class="primary">Activar audio</button>
+            <button id="virtual-audio-disable" type="button" disabled class="danger">Desactivar audio</button>
           </div>
           <label class="overlay-option">Volumen <input id="virtual-volume" type="range" min="0" max="0.3" step="0.01" value="0.18" /></label>
           <p id="virtual-calibration-status" role="status">Opcional: primero reposo con dedos extendidos, después flexión. Cada botón espera 3 segundos. Mantén ambas manos visibles; si se pierden se descarta su calibración.</p>
@@ -76,7 +109,7 @@
           <label class="overlay-option">Altura <input id="virtual-height" type="range" min="-1" max="1" value="-0.15" step="0.05" /></label>
           <label class="overlay-option">Inclinación <input id="virtual-tilt" type="range" min="0" max="65" value="35" step="1" /></label>
           <label class="overlay-option">Tamaño <input id="virtual-scale" type="range" min="0.5" max="1.6" step="0.05" value="1" /></label>
-          <button id="placement-reset" type="button">Restaurar colocación</button>
+          <button id="placement-reset" type="button" class="secondary">Restaurar colocación</button>
           <p id="placement-values" class="note">Unidades virtuales, no metros medidos.</p>
         </fieldset>
         <details class="manual-preview">
