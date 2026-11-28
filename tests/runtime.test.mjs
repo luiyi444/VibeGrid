@@ -1269,10 +1269,12 @@ test('entrada virtual cancela gráficos/cámara/modelo tardíos y conserva visor
     const fakeDrumScene=`data:text/javascript;base64,${Buffer.from('await globalThis.__virtualTestGate; export function createDrumScene(){return globalThis.__virtualTestScene.create();}').toString('base64')}`;
     const fakeDrumAudio=`data:text/javascript;base64,${Buffer.from('export class VirtualDrumAudio{constructor(cb){this.cb=cb;} enable(){this.cb({ready:true,busy:false,enabled:true,message:"Audio listo (batería)"});} disable(){this.cb({ready:false,busy:false,enabled:false,message:"Audio desactivado (batería)"});} silence(){} setVolume(){}}').toString('base64')}`;
     const fakeDrumController=`data:text/javascript;base64,${Buffer.from('export class VirtualDrumController{update(){}} release(){}').toString('base64')}`;
+    const fakeScaleConfig=`data:text/javascript;base64,${Buffer.from('export const SCALES={"Mayor":[0,2,4,5,7,9,11]};export function getScaleNotes(){return [];}').toString('base64')}`;
     await import(await moduleUrl('virtual-main',{'./orientation':await moduleUrl('orientation',{'./orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl}),
       './orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl,'./visor-controls':await moduleUrl('visor-controls'),
       './virtual-scene.js':fakeScene,'./virtual-drum-scene.js':fakeDrumScene,
       './virtual-drum-audio':fakeDrumAudio,'./virtual-drum-controller':fakeDrumController,
+      './scale-config':fakeScaleConfig,
       './camera':await moduleUrl('camera',{'./config':config}), './hands':await moduleUrl('hands'),
       './mediapipe-loader':`data:text/javascript;base64,${Buffer.from('export const loadHandTask=(signal)=>globalThis.__virtualTestHandFactory(signal);').toString('base64')}`,
       './virtual-hand':await moduleUrl('virtual-hand',{'./config':config,'./virtual-config':virtualConfigUrl}),
