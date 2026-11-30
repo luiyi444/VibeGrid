@@ -13,7 +13,7 @@
   <h1>NeuraView</h1>
   <p class="badge">Fase 13 · Piano gestual y vista doble</p>
   <p class="intro">Piano 3D de una octava: ambas manos, flexión de dedos y sonido local.</p>
-  <p>Inicia escena, cámara y ambas manos. Extiende índice, medio y anular, apunta una tecla y flexiona para tocar; extiende para soltar. Activa audio mediante su botón. Acerca y ajusta el tamaño del instrumento; prueba primero sin sensores, después orientación y Vista doble.</p>
+  <p>Inicia escena, cámara y ambas manos. Extiende índice, medio y anular, apunta una tecla y flexiona para tocar; extiende para soltar. Activa audio mediante su botón. Acerca y ajusta el tamaño del instrumento; prueba primero sin sensores, después orientación y Vista doble. Visualizador de escalas: elige tónica y tipo para resaltar las teclas en azul.</p>
   <p class="note">Seguimiento de giros sin posición ni contacto físico. Las puntas se proyectan en la vista; la flexión relativa a la palma activa notas. No se mide profundidad real. Sin pinch. Pulgar y meñique se dibujan pero todavía no tocan.</p>
   <section aria-labelledby="virtual-title">
     <h2 id="virtual-title">Espacio virtual</h2>
@@ -30,19 +30,14 @@
         </div>
         <div class="viewer-controls">
           <button id="virtual-split" type="button" aria-pressed="false" disabled class="secondary">Vista doble</button>
-          <button id="virtual-mirror" type="button" aria-pressed="false" disabled class="secondary">Vista espejo</button>
+          <button id="virtual-mirror-x" type="button" aria-pressed="false" disabled class="secondary" title="Reflejar eje horizontal">Reflejar X</button>
+          <button id="virtual-mirror-y" type="button" aria-pressed="false" disabled class="secondary" title="Reflejar eje vertical">Reflejar Y</button>
           <button id="virtual-bring-front" type="button" disabled class="secondary">Traer instrumento al frente</button>
           <button id="virtual-expand" type="button" aria-pressed="false" class="secondary">Ampliar escena</button>
           <button id="virtual-fullscreen" type="button" disabled class="secondary">Pantalla completa</button>
           <button id="virtual-hide" class="expanded-only" type="button" disabled>Ocultar controles</button>
         </div>
-        <fieldset id="instrument-controls" disabled>
-          <legend>Instrumento</legend>
-          <div class="viewer-controls">
-            <button id="instrument-piano" type="button" aria-pressed="true" class="secondary">Piano</button>
-            <button id="instrument-drums" type="button" aria-pressed="false" class="secondary">Batería</button>
-          </div>
-        </fieldset>
+
         <fieldset id="scale-controls" disabled>
           <legend>Escala</legend>
           <div class="viewer-controls">
@@ -91,7 +86,7 @@
           <p class="note">Cámara para detectar manos; no se muestra como fondo. Puntos amarillos y puntas violetas; tecla verde al apuntar y dorada al pulsar. Su posición es una proyección 2D, no una mano localizada en profundidad. La imagen nunca se envía ni se guarda.</p>
         </fieldset>
         <fieldset>
-          <legend>Calibración y sonido</legend>
+          <legend>Calibración, escala y sonido</legend>
           <div class="viewer-controls">
             <button id="virtual-calibrate-raised" type="button" disabled class="secondary">Calibrar reposo (3 s)</button>
             <button id="virtual-calibrate-down" type="button" disabled class="secondary">Calibrar flexión (3 s)</button>
@@ -101,7 +96,7 @@
           <label class="overlay-option">Volumen <input id="virtual-volume" type="range" min="0" max="0.3" step="0.01" value="0.18" /></label>
           <p id="virtual-calibration-status" role="status">Opcional: primero reposo con dedos extendidos, después flexión. Cada botón espera 3 segundos. Mantén ambas manos visibles; si se pierden se descarta su calibración.</p>
           <p id="virtual-audio-status" role="status">Audio desactivado. Actívalo mediante un toque.</p>
-          <p class="note">Una octava Do4–Si4 (12 notas). Índice, medio y anular de cada mano; varias notas simultáneas. Sonido sintetizado, sin muestras descargadas. Una nota sostenida se limita a 3 segundos; extiende y vuelve a pulsar.</p>
+          <p class="note">Una octava Do4–Si4 (12 notas). Índice, medio y anular de cada mano; varias notas simultáneas. Sonido sintetizado, sin muestras descargadas. Una nota sostenida se limita a 3 segundos; extiende y vuelve a pulsar. Visualizador de escalas en el panel "Escala".</p>
         </fieldset>
         <fieldset id="placement-controls" disabled>
           <legend>Colocación virtual del instrumento</legend>

@@ -58,19 +58,18 @@ export function buildVirtualStage() {
 }
 
 /** Dos viewports iguales, sin separar ojos ni desplazar cámara (no estéreo). */
-export function virtualViewports(width, height, split, gapPixels = 16, mirrored = false) {
+export function virtualViewports(width, height, split, gapPixels = 16, mirrored = { x: false, y: false }) {
   const gap = Math.min(gapPixels, width / 4), eye = (width - gap) / 2;
-  if (!split) return [{ x: 0, y: 0, width, height, mirrored: false }];
-  return mirrored
-    ? [{ x: 0, y: 0, width: eye, height, mirrored: true }, { x: eye + gap, y: 0, width: eye, height, mirrored: false }]
-    : [{ x: 0, y: 0, width: eye, height, mirrored: false }, { x: eye + gap, y: 0, width: eye, height, mirrored: false }];
+  if (!split) return [{ x: 0, y: 0, width, height, mirrored: { x: false, y: false } }];
+  // En vista doble, ambos ojos deben tener el mismo espejo para consistencia
+  return [{ x: 0, y: 0, width: eye, height, mirrored: { x: mirrored.x, y: mirrored.y } }, { x: eye + gap, y: 0, width: eye, height, mirrored: { x: mirrored.x, y: mirrored.y } }];
 }
 /** Imagen contenida sin recorte ni espejo -> coordenadas normalizadas de vista. */
-export function handPointToNdc(point, imageAspect, viewAspect, mirrored = false) {
+export function handPointToNdc(point, imageAspect, viewAspect, mirrored = { x: false, y: false }) {
   const width = Math.min(1, imageAspect / viewAspect), height = Math.min(1, viewAspect / imageAspect);
   const x = (point.x * 2 - 1) * width;
   const y = (1 - point.y * 2) * height;
-  return { x: mirrored ? -x : x, y: mirrored ? -y : y };
+  return { x: mirrored.x ? -x : x, y: mirrored.y ? -y : y };
 }
 // Proyección y raycast separados del renderer: probables con Three real sin GPU.
 export function createHandSelection(camera, instrument, target) {
@@ -95,9 +94,9 @@ export function createHandSelection(camera, instrument, target) {
     /** @param {HandFrame | null} value */
     setFrame(value) { frame = value; },
     /** @param {number} viewAspect
-     * @param {boolean} [mirrored]
+     * @param {{x: boolean, y: boolean}} [mirrored]
      */
-    update(viewAspect, mirrored = false) {
+    update(viewAspect, mirrored = { x: false, y: false }) {
       const valid = frame && frame.points.length === 21 && frame.width > 0 && frame.height > 0
         && frame.points.every((p) => [p.x, p.y, p.z].every(Number.isFinite));
       points.visible = lines.visible = !!valid; tip.visible = false;
@@ -133,15 +132,18 @@ export function placeVirtualInstrument(instrument, anchor, value) {
 }
 export function renderVirtualViews(renderer, scene, camera, hud, hudCamera, regions, showHand) {
   renderer.setScissorTest(false); renderer.clear();
-  const mirrorMatrix = new Matrix4().makeScale(-1, -1, 1);
   for (const rect of regions) {
     renderer.setViewport(rect.x, rect.y, rect.width, rect.height);
     renderer.setScissor(rect.x, rect.y, rect.width, rect.height); renderer.setScissorTest(true);
-    if (rect.mirrored) {
+    const mirrored = rect.mirrored;
+    const mirrorMatrix = new Matrix4();
+    if (mirrored.x) mirrorMatrix.makeScale(-1, 1, 1);
+    if (mirrored.y) mirrorMatrix.multiply(new Matrix4().makeScale(1, -1, 1));
+    if ((mirrored.x || mirrored.y) && camera.projectionMatrix) {
       camera.projectionMatrix.multiply(mirrorMatrix);
     }
     renderer.autoClear = true; renderer.render(scene, camera);
-    if (rect.mirrored) {
+    if ((mirrored.x || mirrored.y) && camera.projectionMatrix) {
       camera.projectionMatrix.multiply(mirrorMatrix);
     }
     if (showHand) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(hud, hudCamera); }
@@ -197,8 +199,8 @@ export function createVirtualScene(canvas, onFrame, onFailure, options, onSelect
     placeInFront() { anchor.copy(camera.quaternion); applyPlacement(); },
     /** @param {boolean} value */
     setSplit(value) { split = value; resize(); },
-    /** @param {boolean} value */
-    setMirrored(value) { mirrored = value; resize(); },
+    /** @param {{x: boolean, y: boolean}} value */
+    setMirrored(value) { mirrored = value ?? { x: false, y: false }; resize(); },
     /** @param {boolean} value */
     setHandMode(value) {
       target.visible = false; // El piano completo permanece visible.

@@ -1333,12 +1333,12 @@ function frameForTarget(stage,aspect) {
   points[8]={x,y,z:0};return {points,width:640,height:360,timestamp:0};
 }
 test('viewports normal/doble son iguales, separados y no cambian cámara por ojo',()=>{
-  assert.deepEqual(virtualViewports(1000,500,false),[{x:0,y:0,width:1000,height:500,mirrored:false}]);
-  const views=virtualViewports(1000,500,true);
+  assert.deepEqual(virtualViewports(1000,500,false,16,{ x: false, y: false }),[{x:0,y:0,width:1000,height:500,mirrored:{ x: false, y: false }}]);
+  const views=virtualViewports(1000,500,true,16,{ x: true, y: true });
   assert.equal(views.length,2);assert.equal(views[0].width,views[1].width);assert.equal(views[1].x-views[0].width,16);
   assert.equal(views[1].x+views[1].width,1000);
-  assert.equal(views[0].mirrored,false);
-  assert.equal(views[1].mirrored,false);
+  assert.deepEqual(views[0].mirrored,{ x: true, y: true });
+  assert.deepEqual(views[1].mirrored,{ x: true, y: true });
 });
 test('proyección de cámara a vista conserva proporción, origen y no refleja la mano',()=>{
   nearVector(Object.values(handPointToNdc({x:.5,y:.5},16/9,1)),[0,0]);
@@ -1373,7 +1373,7 @@ test('pipeline copia/infiere una vez por vídeo fresco con límite, no por ojo',
   assert.equal(f.copies,1);assert.equal(f.inferences,1);assert.equal(f.snapshot.width,640);assert.equal(f.snapshot.height,360);
   const stage={},camera={},hud={},hudCamera={},renders=[];
   const renderer={setScissorTest(){},clear(){},setViewport(){},setScissor(){},clearDepth(){},render(...args){renders.push(args);}};
-  renderVirtualViews(renderer,stage,camera,hud,hudCamera,virtualViewports(1000,500,true),true);
+  renderVirtualViews(renderer,stage,camera,hud,hudCamera,virtualViewports(1000,500,true,16,{ x: true, y: true }),true);
   assert.equal(renders.length,4);assert.equal(renders[0][1],camera);assert.equal(renders[2][1],camera);
   assert.equal(renders[1][0],hud);assert.equal(renders[3][0],hud);assert.equal(f.inferences,1);
   f.pipeline.tick(100);assert.equal(f.inferences,1);
