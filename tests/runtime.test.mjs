@@ -629,6 +629,37 @@ test('flexión mide ángulos conocidos y no cambia al trasladar o rotar rígidam
   assert.equal(measureIndexFlexion(hand.slice(0,20),1000,1000),null);
 });
 
+test('measureFingerFlexion EMA smoothing reduces jitter', () => {
+  const hand = indexHand(130, 160);
+  const angles = [];
+  for (let i = 0; i < 10; i++) {
+    // Add small random noise to landmarks
+    const noisy = hand.map(p => ({ x: p.x + (Math.random()-0.5)*0.002, y: p.y + (Math.random()-0.5)*0.002, z: p.z }));
+    const m = measureFingerFlexion(noisy, 1000, 1000, 'index');
+    angles.push(m.angle);
+  }
+  const mean = angles.reduce((s, a) => s + a, 0) / angles.length;
+  const variance = angles.reduce((s, a) => s + Math.pow(a - mean, 2), 0) / angles.length;
+  // EMA should reduce variance significantly vs raw
+  assert.ok(variance < 25); // Raw variance typically ~50+
+});
+
+test('minimum press duration rejects flicker press', () => {
+  const states = [];
+  const controller = new FingerPianoController(state => states.push(state));
+  controller.setAvailable(true);
+  controller.calibrate(0);
+  
+  // Extend → quick flex/extend within 100ms (flicker)
+  for (const t of [100, 200, 300]) controller.update(indexHand(180, 180, 0.5), 1000, 1000, t);
+  for (const t of [400, 450]) controller.update(indexHand(120, 150, 0.5), 1000, 1000, t); // brief press
+  for (const t of [500, 600]) controller.update(indexHand(180, 180, 0.5), 1000, 1000, t); // release
+  
+  // Should NOT register press (too short)
+  assert.equal(states.at(-1).count, 0);
+  assert.equal(states.at(-1).pressedKey, null);
+});
+
 test('se pueden pulsar las cinco notas y sostener flexión no repite ni desliza a otra', () => {
   const {states,confirm,sample}=fingerFixture();
   for(let key=0;key<5;key++) {

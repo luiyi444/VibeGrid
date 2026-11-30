@@ -42,6 +42,7 @@ export const pianoFingers = [
   { id: 'little', label: 'Meñique', joints: [17, 18, 19, 20] },
 ] as const;
 export type PianoFinger = typeof pianoFingers[number]['id'];
+
 export function measureIndexFlexion(hand: HandPoint[], width: number, height: number) {
   return measureFingerFlexion(hand, width, height, 'index');
 }
@@ -105,6 +106,9 @@ export class FingerPianoController {
   private armedAt = -Infinity;
   private candidate: { kind: 'up' | 'down'; since: number; samples: number; key: number | null; eligible: boolean } | null = null;
   private recent: { time: number; angle: number }[] = [];
+  private angleEMA: number | null = null;
+  private readonly EMA_ALPHA = 0.8;
+  private pressStartTime = -Infinity;
   private message = 'Inicia la detección y eleva/extiende el dedo.';
 
   constructor(private readonly onChange: (state: FingerPianoState) => void, private readonly finger: PianoFinger = 'index') {}
@@ -116,6 +120,7 @@ export class FingerPianoController {
   resetTracking(message = 'Eleva/extiende el dedo antes de pulsar.'): void {
     this.phase = 'unarmed'; this.cursor = null; this.selectedKey = null; this.pressedKey = null; this.angle = null;
     this.lastTime = -Infinity; this.armedKey = null; this.armedAt = -Infinity; this.candidate = null; this.recent = [];
+    this.angleEMA = null; this.pressStartTime = -Infinity;
     this.message = !this.enabled ? 'Pulsación con dedo desactivada.' : !this.available ? 'Inicia/reanuda manos y, si usas registro, recupera el marcador.' : message;
     this.publish();
   }
@@ -154,21 +159,41 @@ export class FingerPianoController {
     if (!measurement) { this.resetTracking('Sin dedo válido. Muéstralo elevado para volver.'); return; }
     const selection = targetCursor === undefined ? measurement.cursor : targetCursor;
     if (!selection || ![selection.x, selection.y].every(Number.isFinite)) { this.resetTracking('Sin proyección válida del dedo. Recupera referencia y extiéndelo.'); return; }
-    this.cursor = measurement.cursor; this.angle = measurement.angle;
+    this.cursor = measurement.cursor;
+    // EMA smoothing to reduce landmark jitter
+    const rawAngle = measurement.angle;
+    const prevEMA = this.angleEMA ?? rawAngle;
+    const smoothedAngle = prevEMA + this.EMA_ALPHA * (rawAngle - prevEMA);
+    this.angleEMA = smoothedAngle;
+    this.angle = smoothedAngle;
     this.selectedKey = keyAtPoint(selection, row);
-    this.recent.push({ time: now, angle: measurement.angle });
+    this.recent.push({ time: now, angle: smoothedAngle });
     this.recent = this.recent.filter((sample) => now - sample.time <= miniPianoConfig.calibrationWindowMs).slice(-8);
-    const up = measurement.angle >= this.baseline - miniPianoConfig.releaseDeltaDegrees;
-    const down = measurement.angle <= this.baseline - miniPianoConfig.pressDeltaDegrees;
+    const up = smoothedAngle >= this.baseline - miniPianoConfig.releaseDeltaDegrees;
+    const down = smoothedAngle <= this.baseline - miniPianoConfig.pressDeltaDegrees;
     if (up) {
       // Liberar al detectar extensión; confirmar antes de permitir otra nota.
       this.pressedKey = null;
-      if (this.confirm('up', now, selection, row)) { this.phase = 'ready'; this.candidate = null; }
+      const wasPressed = this.phase === 'pressed';
+      if (this.confirm('up', now, selection, row)) {
+        this.phase = 'ready'; this.candidate = null;
+        // Minimum press duration guard: reject flicker presses
+        if (wasPressed && this.pressStartTime !== -Infinity) {
+          const pressDuration = now - this.pressStartTime;
+          if (pressDuration < miniPianoConfig.minPressIntervalMs) {
+            // Flicker: discard press, revert count
+            this.count = Math.max(0, this.count - 1);
+            if (this.pressedKey !== null) this.counts[this.pressedKey] = Math.max(0, this.counts[this.pressedKey] - 1);
+          }
+        }
+        this.pressStartTime = -Infinity;
+      }
       if (this.phase === 'ready') { this.armedKey = this.selectedKey; this.armedAt = now; }
     } else if (down && this.phase === 'ready') {
       if (this.confirm('down', now, selection, row)) {
         const key = this.candidate?.eligible ? this.candidate.key : null;
         this.phase = 'pressed'; this.candidate = null; this.pressedKey = null;
+        this.pressStartTime = now;
         if (key !== null && key !== undefined && now - this.lastPress >= miniPianoConfig.minPressIntervalMs) {
           this.pressedKey = key; this.count++; this.counts[key]++; this.lastPress = now;
         }

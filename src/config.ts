@@ -21,9 +21,9 @@ export const handConfig = {
   modelPath: '/mediapipe/hand_landmarker.task',
   maxFramesPerSecond: 12,
   maxInputWidth: 640,
-  minHandDetectionConfidence: 0.5,
-  minHandPresenceConfidence: 0.5,
-  minTrackingConfidence: 0.5,
+  minHandDetectionConfidence: 0.6,
+  minHandPresenceConfidence: 0.6,
+  minTrackingConfidence: 0.6,
 };
 
 
@@ -100,10 +100,10 @@ export const miniPianoConfig = {
   registered: pianoReferences.integrated.row,
   keyGapFraction: 0.04,
   defaultRaisedAngle: 170,
-  pressDeltaDegrees: 22,
-  releaseDeltaDegrees: 8,
-  pressConfirmationMs: 60,
-  releaseConfirmationMs: 80,
+  pressDeltaDegrees: 25,
+  releaseDeltaDegrees: 10,
+  pressConfirmationMs: 100,
+  releaseConfirmationMs: 100,
   confirmationSamples: 2,
   minPressIntervalMs: 250,
   maxFrameGapMs: 400,
