@@ -75,6 +75,7 @@
           <legend>Ambas manos · piano gestual</legend>
           <div class="viewer-controls">
             <button id="virtual-camera-start" type="button" disabled class="secondary">Iniciar cámara trasera</button>
+            <button id="virtual-camera-view" type="button" disabled class="secondary" aria-pressed="false">Ver cámara</button>
             <button id="virtual-camera-stop" type="button" disabled class="danger">Detener cámara</button>
             <button id="virtual-hands-start" type="button" disabled class="primary">Detectar ambas manos</button>
             <button id="virtual-hands-pause" type="button" disabled class="secondary">Pausar manos</button>
@@ -82,8 +83,12 @@
           </div>
           <p id="virtual-camera-status" role="status">Cámara detenida.</p>
           <p id="virtual-hands-status" role="status">Detección detenida.</p>
+          <div id="camera-preview-wrapper" hidden>
+            <canvas id="camera-preview-canvas" aria-label="Vista previa de la cámara para comprobar iluminación"></canvas>
+            <button id="camera-preview-toggle" type="button" class="secondary" aria-pressed="false">Ocultar vista previa</button>
+          </div>
           <p id="virtual-selection" role="status">Sin punta reciente; tecla sin seleccionar.</p>
-          <p class="note">Cámara para detectar manos; no se muestra como fondo. Puntos amarillos y puntas violetas; tecla verde al apuntar y dorada al pulsar. Su posición es una proyección 2D, no una mano localizada en profundidad. La imagen nunca se envía ni se guarda.</p>
+          <p class="note">Cámara para detectar manos; no se muestra como fondo salvo al pulsar «Ver cámara». Puntos amarillos y puntas violetas; tecla verde al apuntar y dorada al pulsar. Su posición es una proyección 2D, no una mano localizada en profundidad. La imagen nunca se envía ni se guarda.</p>
         </fieldset>
         <fieldset>
           <legend>Calibración, escala y sonido</legend>

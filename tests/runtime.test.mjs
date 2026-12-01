@@ -1266,6 +1266,22 @@ test('cambio de orientación de pantalla requiere nueva lectura y recentrado',as
   f.sample(30,70,15);assert.equal(f.poses.length,count);assert.equal(f.controller.recenter(),true);
   f.controller.stop();
 });
+test('camera preview module loads and can be instantiated', async () => {
+  const cameraPreviewModule = await import(await moduleUrl('camera-preview'));
+  assert.ok(typeof cameraPreviewModule.CameraPreview === 'function');
+  
+  // Test instantiation with mock video element
+  const mockVideo = { readyState: 4, videoWidth: 320, videoHeight: 180 };
+  const canvas = document.createElement('canvas');
+  const preview = new cameraPreviewModule.CameraPreview(mockVideo, canvas);
+  assert.ok(preview instanceof cameraPreviewModule.CameraPreview);
+  
+  // Test start/stop doesn't throw
+  preview.start();
+  preview.stop();
+  preview.setEnabled(true);
+  preview.setEnabled(false);
+});
 test('escena real Three contiene instrumento con volumen y referencias fijas sin mover cámara',()=>{
   const {scene,camera,instrument}=buildVirtualStage();
   assert.equal(scene.children.includes(instrument),true);assert.equal(instrument.children.filter((o)=>o.name.startsWith('tecla-blanca-')).length,7);
@@ -1283,7 +1299,8 @@ test('entrada virtual cancela gráficos/cámara/modelo tardíos y conserva visor
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8'),elements=new Map(),documentEvents={},windowEvents={};
   for(const tag of html.matchAll(/<[^>]+\bid="[^"]+"[^>]*>/g)) {
     const attrs=Object.fromEntries([...tag[0].matchAll(/([\w-]+)="([^"]*)"/g)].map((m)=>[m[1],m[2]]));
-    elements.set(attrs.id,{textContent:'',value:attrs.value??'',disabled:/\bdisabled\b/.test(tag[0]),hidden:/\bhidden\b/.test(tag[0]),handlers:{},classList:{toggle(){}},
+    elements.set(attrs.id,{textContent:'',value:attrs.value??'',disabled:/\bdisabled\b/.test(tag[0]),hidden:/\bhidden\b/.test(tag[0]),handlers:{},
+      classList:(()=>{const set=new Set(String(attrs.class??'').split(/\s+/).filter(Boolean));return{toggle(c,force){const on=force===undefined?!set.has(c):!!force;if(on)set.add(c);else set.delete(c);return on;},contains(c){return set.has(c);}};})(),
       addEventListener(k,f){this.handlers[k]=f;},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},focus(){},pause(){},async play(){},contains(){return false;}});
   }
   const gate=deferred(),splits=[];let creations=0,starts=0,disposals=0,fail=false,cameraRequest=deferred();
@@ -1291,7 +1308,7 @@ test('entrada virtual cancela gráficos/cámara/modelo tardíos y conserva visor
   try {
     globalThis.__virtualTestGate=gate.promise;
     globalThis.__virtualTestHandFactory=(signal)=>{modelSignal=signal;return modelRequest.promise;};
-    globalThis.__virtualTestScene={create(){if(fail)throw new Error('WebGL simulado no disponible');creations++;return {setPlacement(){},setPose(){},setSplit(value){splits.push(value);},setHandMode(){},setHandFrame(){},setPressed(){},placeInFront(){},start(){starts++;},dispose(){disposals++;}};}};
+    globalThis.__virtualTestScene={create(){if(fail)throw new Error('WebGL simulado no disponible');creations++;return {setPlacement(){},setPose(){},setSplit(value){splits.push(value);},setHandMode(){},setScaleHighlight(){},setHandFrame(){},setPressed(){},placeInFront(){},start(){starts++;},dispose(){disposals++;}};}};
     globalThis.window={isSecureContext:true,screen:{orientation:{angle:0,addEventListener(){}}},addEventListener(k,f){windowEvents[k]=f;}};
     globalThis.document={fullscreenEnabled:false,activeElement:null,body:{classList:{toggle(){}}},hidden:false,getElementById:(id)=>elements.get(id),addEventListener(k,f){documentEvents[k]=f;}};
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'DOM 12B simulado',mediaDevices:{getUserMedia:()=>cameraRequest.promise}}});
@@ -1300,14 +1317,16 @@ test('entrada virtual cancela gráficos/cámara/modelo tardíos y conserva visor
     const fakeDrumScene=`data:text/javascript;base64,${Buffer.from('await globalThis.__virtualTestGate; export function createDrumScene(){return globalThis.__virtualTestScene.create();}').toString('base64')}`;
     const fakeDrumAudio=`data:text/javascript;base64,${Buffer.from('export class VirtualDrumAudio{constructor(cb){this.cb=cb;} enable(){this.cb({ready:true,busy:false,enabled:true,message:"Audio listo (batería)"});} disable(){this.cb({ready:false,busy:false,enabled:false,message:"Audio desactivado (batería)"});} silence(){} setVolume(){}}').toString('base64')}`;
     const fakeDrumController=`data:text/javascript;base64,${Buffer.from('export class VirtualDrumController{update(){}} release(){}').toString('base64')}`;
+    const fakeCameraPreview=`data:text/javascript;base64,${Buffer.from('export class CameraPreview{constructor(){this.rafId=null;} start(){} stop(){} setEnabled(){} }').toString('base64')}`;
     const fakeScaleConfig=`data:text/javascript;base64,${Buffer.from('export const SCALES={"Mayor":[0,2,4,5,7,9,11]};export function getScaleNotes(){return [];}').toString('base64')}`;
     await import(await moduleUrl('virtual-main',{'./orientation':await moduleUrl('orientation',{'./orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl}),
       './orientation-math':orientationMathUrl,'./virtual-config':virtualConfigUrl,'./visor-controls':await moduleUrl('visor-controls'),
       './virtual-scene.js':fakeScene,'./virtual-drum-scene.js':fakeDrumScene,
       './virtual-drum-audio':fakeDrumAudio,'./virtual-drum-controller':fakeDrumController,
+      './camera-preview':fakeCameraPreview,
       './scale-config':fakeScaleConfig,
       './camera':await moduleUrl('camera',{'./config':config}), './hands':await moduleUrl('hands'),
-      './mediapipe-loader':`data:text/javascript;base64,${Buffer.from('export const loadHandTask=(signal)=>globalThis.__virtualTestHandFactory(signal);').toString('base64')}`,
+      './mediapipe-loader':`data:text/javascript;base64,${Buffer.from('export const loadHandTask=(signal)=>globalThis.__virtualTestHandFactory(signal);').toString('base64')}`, 
       './virtual-hand':await moduleUrl('virtual-hand',{'./config':config,'./virtual-config':virtualConfigUrl}),
       './virtual-piano':await moduleUrl('virtual-piano',{'./finger-piano':fingerPiano,'./virtual-config':virtualConfigUrl}),
       './virtual-audio':await moduleUrl('virtual-audio',{'./virtual-config':virtualConfigUrl})}));
@@ -1326,7 +1345,25 @@ test('entrada virtual cancela gráficos/cámara/modelo tardíos y conserva visor
     elements.get('virtual-camera-start').handlers.click();const track=makeTrack();cameraRequest.resolve(streamFor(track));
     for(let i=0;i<8;i++)await Promise.resolve();
     assert.equal(elements.get('virtual-hands-start').disabled,false);elements.get('virtual-hands-start').handlers.click();
+    
+    // Check preview elements exist
+    assert.ok(elements.has('camera-preview-canvas'));
+    assert.ok(elements.has('camera-preview-toggle'));
+
+    assert.ok(elements.has('virtual-camera-view'),'botón de vista de cámara presente');
+    assert.equal(elements.get('virtual-camera-view').disabled,false);
+    elements.get('virtual-camera-view').handlers.click();
+    assert.equal(elements.get('virtual-viewer').classList.contains('camera-live-view'),true);
+    assert.equal(elements.get('virtual-camera-view').textContent,'Ver escena 3D');
+    assert.equal(elements.get('virtual-camera-view')['aria-pressed'],'true');
+    elements.get('virtual-camera-view').handlers.click();
+    assert.equal(elements.get('virtual-viewer').classList.contains('camera-live-view'),false);
+    assert.equal(elements.get('virtual-camera-view').textContent,'Ver cámara');
+    assert.equal(elements.get('virtual-camera-view')['aria-pressed'],'false');
+
     document.hidden=true;documentEvents.visibilitychange();assert.equal(disposals,2);assert.equal(track.stopCount,1);assert.equal(modelSignal.aborted,true);
+    assert.equal(elements.get('virtual-camera-view').disabled,true);
+    assert.equal(elements.get('virtual-viewer').classList.contains('camera-live-view'),false);
     assert.equal(elements.get('virtual-hands-stop').disabled,true);
     modelRequest.resolve({close(){modelClosed++;},detectForVideo(){return {landmarks:[indexHand()]};}});
     for(let i=0;i<8;i++)await Promise.resolve();

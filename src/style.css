@@ -428,7 +428,7 @@ legend {
 #virtual-canvas {
   display: block;
   width: 100%;
-  height: clamp(320px, 55svh, 580px);
+  height: var(--virtual-stage-height);
   background: var(--bg-surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
@@ -436,6 +436,7 @@ legend {
 }
 
 .virtual-viewer {
+  --virtual-stage-height: clamp(320px, 55svh, 580px);
   position: relative;
   background: transparent;
   border-radius: var(--radius-xl);
@@ -448,6 +449,55 @@ legend {
   height: 1px;
   opacity: 0.01;
   pointer-events: none;
+}
+
+.virtual-viewer.camera-live-view #virtual-hand-source {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--virtual-stage-height);
+  opacity: 1;
+  object-fit: contain;
+  background: #000;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 1;
+}
+
+.virtual-viewer[data-active="true"].camera-live-view #virtual-hand-source {
+  border-color: var(--accent-cyan);
+}
+
+.virtual-viewer.is-expanded.camera-live-view #virtual-hand-source {
+  height: 100%;
+}
+
+.camera-preview-wrapper {
+  position: relative;
+  margin-top: 0.5rem;
+  display: inline-block;
+}
+.camera-preview-wrapper[hidden] {
+  display: none;
+}
+#camera-preview-canvas {
+  width: 160px;
+  height: 90px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #000;
+  display: block;
+}
+#camera-preview-toggle {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+}
+@media (max-width: 480px) {
+  #camera-preview-canvas {
+    width: 140px;
+    height: 79px;
+  }
 }
 
 .virtual-viewer.is-expanded {
@@ -476,6 +526,7 @@ legend {
 /* Viewer overlay */
 .viewer-overlay {
   background: linear-gradient(180deg, transparent 0%, rgba(8,14,23,0.95) 30%, var(--bg-deep) 100%);
+  z-index: 2;
 }
 
 .viewer-overlay[hidden] {

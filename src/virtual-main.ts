@@ -10,6 +10,7 @@ import { loadHandTask } from './mediapipe-loader';
 import { VirtualHandPipeline } from './virtual-hand';
 import { VirtualPianoController } from './virtual-piano';
 import { VirtualPianoAudio } from './virtual-audio';
+import { CameraPreview } from './camera-preview';
 
 function element<T extends HTMLElement>(id: string): T {
   const value = document.getElementById(id);
@@ -114,12 +115,33 @@ const hands = new HandController(loadHandTask, (state) => {
   element<HTMLButtonElement>('virtual-hands-start').textContent = state.phase === 'paused' ? 'Reanudar manos' : 'Detectar ambas manos';
   syncButtons();
 }, 2);
+const previewCanvas = element<HTMLCanvasElement>('camera-preview-canvas');
+const previewWrapper = element<HTMLElement>('camera-preview-wrapper');
+const previewToggle = element<HTMLButtonElement>('camera-preview-toggle');
+const cameraPreview = new CameraPreview(video, previewCanvas);
+let previewVisible = false;
+function setPreviewVisible(visible: boolean): void {
+  previewVisible = visible;
+  previewWrapper.hidden = !visible;
+  previewToggle.textContent = visible ? 'Ocultar vista previa' : 'Mostrar vista previa';
+  previewToggle.setAttribute('aria-pressed', String(visible));
+}
+const cameraViewButton = element<HTMLButtonElement>('virtual-camera-view');
+let cameraViewActive = false;
+function setCameraView(active: boolean): void {
+  cameraViewActive = active;
+  viewer.classList.toggle('camera-live-view', active);
+  cameraViewButton.textContent = active ? 'Ver escena 3D' : 'Ver cámara';
+  cameraViewButton.setAttribute('aria-pressed', String(active));
+}
 const handCamera = new CameraController(video, (state) => {
   cameraReady = state.active && !state.busy; cameraBusy = state.busy;
+  if (!state.active && cameraViewActive) setCameraView(false);
   element('virtual-camera-status').textContent = cameraReady ? 'Cámara activa para detección, sin vídeo de fondo. Preferencia trasera; consulta orientación informada.' : state.message;
   element('virtual-camera-detail').textContent = state.detail;
   hands.setCameraReady(cameraReady);
   handPipeline.setActive(cameraReady && handsRunning && !!scene);
+  cameraPreview.setEnabled(state.active && !state.busy && previewVisible);
   syncButtons();
 });
 function syncButtons(): void {
@@ -141,6 +163,7 @@ function syncButtons(): void {
   element<HTMLButtonElement>('virtual-bring-front').disabled = !scene;
   element<HTMLButtonElement>('virtual-camera-start').disabled = !scene || cameraReady || cameraBusy;
   element<HTMLButtonElement>('virtual-camera-stop').disabled = !cameraReady && !cameraBusy;
+  cameraViewButton.disabled = !cameraReady;
   element<HTMLButtonElement>('virtual-hands-start').disabled = !scene || !cameraReady || handsBusy || handsRunning;
   element<HTMLButtonElement>('virtual-hands-pause').disabled = !scene || handPhase !== 'running';
   element<HTMLButtonElement>('virtual-hands-stop').disabled = !scene || (!handsBusy && handPhase !== 'running' && handPhase !== 'paused');
@@ -277,6 +300,8 @@ element('virtual-calibrate-down').addEventListener('click', () => calibrate('dow
 element('virtual-bring-front').addEventListener('click', () => { scene?.placeInFront(); handPipeline.invalidate(); });
 element('virtual-camera-start').addEventListener('click', () => { if (scene) void handCamera.start(); });
 element('virtual-camera-stop').addEventListener('click', () => handCamera.stop());
+cameraViewButton.addEventListener('click', () => { if (cameraReady) setCameraView(!cameraViewActive); });
+previewToggle.addEventListener('click', () => setPreviewVisible(!previewVisible));
 element('virtual-hands-start').addEventListener('click', () => { if (scene) void hands.start(); });
 element('virtual-hands-pause').addEventListener('click', () => hands.pause());
 element('virtual-hands-stop').addEventListener('click', () => hands.stop());
