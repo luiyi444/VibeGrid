@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 530" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1140" height="530" fill="#ffffff"/>
+  <text x="570" y="32" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Pipeline de VibeGrid — piano virtual controlado por visión</text>
+  <text x="570" y="54" text-anchor="middle" font-size="13" fill="#475569">Captura, inferencia, gesto y salida, ejecutados íntegramente en el dispositivo (navegador, sin backend)</text>
+
+  <!-- ===================== FILA SUPERIOR ===================== -->
+  <!-- 1 CAPTURA -->
+  <rect x="20" y="70" width="200" height="130" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="20" y="70" width="200" height="26" rx="10" fill="#2563eb"/>
+  <text x="120" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1 · CAPTURA</text>
+  <text x="120" y="116" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#1d4ed8">camera.ts · MediaDevices</text>
+  <text x="120" y="140" text-anchor="middle" font-size="11" fill="#334155">getUserMedia (vídeo)</text>
+  <text x="120" y="156" text-anchor="middle" font-size="11" fill="#334155">cámara trasera preferente</text>
+  <text x="120" y="172" text-anchor="middle" font-size="11" fill="#334155">pistas liberadas al detener</text>
+
+  <!-- 2 FOTOGRAMA -->
+  <rect x="242" y="70" width="200" height="130" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+  <rect x="242" y="70" width="200" height="26" rx="10" fill="#0891b2"/>
+  <text x="342" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2 · FOTOGRAMA</text>
+  <text x="342" y="116" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#0e7490">virtual-hand.ts</text>
+  <text x="342" y="140" text-anchor="middle" font-size="11" fill="#334155">solo fotogramas nuevos</text>
+  <text x="342" y="156" text-anchor="middle" font-size="11" fill="#334155">máx. 640 px de ancho</text>
+  <text x="342" y="172" text-anchor="middle" font-size="11" fill="#334155">límite 12 inferencias/s</text>
+
+  <!-- 3 INFERENCIA -->
+  <rect x="464" y="70" width="200" height="130" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <rect x="464" y="70" width="200" height="26" rx="10" fill="#7c3aed"/>
+  <text x="564" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3 · INFERENCIA</text>
+  <text x="564" y="116" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#6d28d9">mediapipe-loader.ts · hands.ts</text>
+  <text x="564" y="140" text-anchor="middle" font-size="11" fill="#334155">Hand Landmarker float16 v1</text>
+  <text x="564" y="156" text-anchor="middle" font-size="11" fill="#334155">21 puntos × 2 manos · WASM</text>
+  <text x="564" y="172" text-anchor="middle" font-size="11" fill="#334155">modo VIDEO · CPU · same-origin</text>
+
+  <!-- 4 SELECCIÓN -->
+  <rect x="686" y="70" width="200" height="130" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <rect x="686" y="70" width="200" height="26" rx="10" fill="#d97706"/>
+  <text x="786" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4 · SELECCIÓN DE TECLA</text>
+  <text x="786" y="116" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#b45309">virtual-scene.js · Three.js</text>
+  <text x="786" y="140" text-anchor="middle" font-size="11" fill="#334155">raycasting índice/medio/anular</text>
+  <text x="786" y="156" text-anchor="middle" font-size="11" fill="#334155">desde la cámara virtual</text>
+  <text x="786" y="172" text-anchor="middle" font-size="11" fill="#334155">primera intersección visible</text>
+
+  <!-- 5 GESTOS -->
+  <rect x="908" y="70" width="200" height="130" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="908" y="70" width="200" height="26" rx="10" fill="#059669"/>
+  <text x="1008" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5 · ANÁLISIS GESTUAL</text>
+  <text x="1008" y="116" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#047857">finger-piano.ts · virtual-piano.ts</text>
+  <text x="1008" y="140" text-anchor="middle" font-size="11" fill="#334155">ángulo PIP/DIP vs. palma · EMA</text>
+  <text x="1008" y="156" text-anchor="middle" font-size="11" fill="#334155">histéresis pulsar/liberar</text>
+  <text x="1008" y="172" text-anchor="middle" font-size="11" fill="#334155">asociación por muñecas · calibración</text>
+
+  <!-- Flechas fila superior -->
+  <line x1="220" y1="135" x2="240" y2="135" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="231" y="126" text-anchor="middle" font-size="10" fill="#64748b">vídeo</text>
+  <line x1="442" y1="135" x2="462" y2="135" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="453" y="126" text-anchor="middle" font-size="10" fill="#64748b">fotograma</text>
+  <line x1="664" y1="135" x2="684" y2="135" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="675" y="126" text-anchor="middle" font-size="10" fill="#64748b">landmarks</text>
+  <line x1="886" y1="135" x2="906" y2="135" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="897" y="126" text-anchor="middle" font-size="10" fill="#64748b">tecla</text>
+
+  <!-- ===================== SALIDAS ===================== -->
+  <!-- ORIENTACIÓN (entrada externa) -->
+  <rect x="20" y="330" width="200" height="110" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="120" y="354" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">ORIENTACIÓN</text>
+  <text x="120" y="374" text-anchor="middle" font-size="10" fill="#94a3b8">entrada externa (sensores)</text>
+  <text x="120" y="396" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#475569">orientation.ts</text>
+  <text x="120" y="414" text-anchor="middle" font-size="11" fill="#334155">giros 3DoF → cuaterniones</text>
+  <text x="120" y="430" text-anchor="middle" font-size="11" fill="#334155">referencia de recentrado</text>
+
+  <!-- AUDIO -->
+  <rect x="686" y="330" width="200" height="110" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <rect x="686" y="330" width="200" height="26" rx="10" fill="#dc2626"/>
+  <text x="786" y="348" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">SALIDA · AUDIO</text>
+  <text x="786" y="376" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#b91c1c">virtual-audio.ts · Web Audio</text>
+  <text x="786" y="398" text-anchor="middle" font-size="11" fill="#334155">12 voces triangulares</text>
+  <text x="786" y="414" text-anchor="middle" font-size="11" fill="#334155">MIDI 60–71 · máx. 3 s</text>
+  <text x="786" y="430" text-anchor="middle" font-size="11" fill="#334155">activación explícita del usuario</text>
+
+  <!-- VISUAL -->
+  <rect x="908" y="330" width="200" height="110" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+  <rect x="908" y="330" width="200" height="26" rx="10" fill="#334155"/>
+  <text x="1008" y="348" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">SALIDA · VISUAL</text>
+  <text x="1008" y="376" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#334155">virtual-scene.js · WebGL 2</text>
+  <text x="1008" y="398" text-anchor="middle" font-size="11" fill="#334155">piano 3D + HUD de manos</text>
+  <text x="1008" y="414" text-anchor="middle" font-size="11" fill="#334155">30 FPS · densidad 1,5</text>
+  <text x="1008" y="430" text-anchor="middle" font-size="11" fill="#334155">vista normal o dividida</text>
+
+  <!-- Flechas salidas -->
+  <path d="M 950 200 V 272 H 786 V 328" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="868" y="264" text-anchor="middle" font-size="10" fill="#64748b">notas MIDI</text>
+  <line x1="1040" y1="200" x2="1040" y2="328" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1052" y="266" text-anchor="start" font-size="10" fill="#64748b">estados de teclas</text>
+  <path d="M 120 328 V 250 H 968 V 328" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-violet)"/>
+  <text x="544" y="242" text-anchor="middle" font-size="10" fill="#7c3aed">cámara virtual (3DoF) — afecta a proyección y render</text>
+
+  <!-- Leyenda -->
+  <text x="20" y="500" font-size="11" fill="#64748b">Cajas continuas: etapas del pipeline, procesamiento local (TypeScript / JavaScript en el navegador).</text>
+  <text x="20" y="518" font-size="11" fill="#64748b">Caja discontinua: entrada externa de sensores. Una única inferencia alimenta todas las vistas.</text>
+</svg>

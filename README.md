@@ -2,7 +2,7 @@
 
 Piano virtual 3D controlado mediante las manos, ejecutado directamente en el navegador. VisionHUB combina visión por computador, gráficos interactivos y síntesis de sonido para explorar interfaces gestuales con un teléfono y un visor pasivo VR BOX.
 
-La aplicación se desarrolla desde Linux y se abre en Safari del iPhone mediante HTTPS, sin compilación nativa de iOS, Mac ni Xcode.
+La aplicación se desarrolla y ejecuta en escritorio (Windows, Linux o macOS) y se abre en el móvil —Safari de iPhone o Chrome de Android— mediante HTTPS, sin compilación nativa de iOS, Mac ni Xcode.
 
 ## Características
 
@@ -15,6 +15,7 @@ La aplicación se desarrolla desde Linux y se abre en Safari del iPhone mediante
 - **Orientación del teléfono:** exploración de la escena mediante giros y controles manuales alternativos.
 - **Visor dividido:** dos regiones con la misma composición para visores pasivos, con controles que se pueden ocultar y recuperar tocando la pantalla.
 - **Vista espejo (mirrored):** invierte ambos ejes X e Y (rotación 180°) para usar la cámara frontal del móvil — la mano derecha aparece a la derecha, arriba sigue arriba. Controles separados para reflejar X e Y.
+- **Vista previa y vista de cámara:** para comprobar iluminación y encuadre hay una miniatura junto a los controles ("Mostrar vista previa") y un botón "Ver cámara" que muestra la imagen real en la caja del visor, en lugar de la escena 3D, sin interrumpir la detección.
 - **Procesamiento local:** cámara y detección de manos en el dispositivo, sin guardar ni enviar imágenes.
 
 ## Cómo funciona
@@ -106,8 +107,9 @@ Si un permiso se deniega, recarga la página y vuelve a aceptarlo. En iOS, Ajust
 4. Flexiona el dedo para pulsar: la tecla se ilumina en **dorado**. Extiéndelo para liberar.
 5. Activa el audio desde su botón y ajusta el volumen.
 6. Usa la calibración de reposo y flexión para adaptar la respuesta gestual.
-7. **Visualizador de escalas:** abre el panel "Escala", elige tónica (Do–Si) y tipo (Mayor, Menor, Pentatónica, Cromática, Blues). Las teclas de la escala se tiñen de **azul**.
-8. Activa orientación, vista doble o **vista espejo** según el modo de visualización deseado. Los botones "Reflejar X" y "Reflejar Y" invierten horizontal y verticalmente de forma independiente.
+7. **Ver cámara:** con la cámara activa, el botón "Ver cámara" muestra la imagen real dentro de la caja del visor para comprobar iluminación y encuadre; pulsa de nuevo ("Ver escena 3D") para volver al piano. "Mostrar vista previa" hace lo mismo con una miniatura junto a los controles.
+8. **Visualizador de escalas:** abre el panel "Escala", elige tónica (Do–Si) y tipo (Mayor, Menor, Pentatónica, Cromática, Blues). Las teclas de la escala se tiñen de **azul**.
+9. Activa orientación, vista doble o **vista espejo** según el modo de visualización deseado. Los botones "Reflejar X" y "Reflejar Y" invierten horizontal y verticalmente de forma independiente.
 
 Detener la escena o abandonar la pestaña libera cámara, detección, sensores y audio. El sonido es sintetizado y las notas sostenidas tienen una duración máxima de tres segundos.
 
@@ -123,10 +125,10 @@ La compilación genera `dist/`. La previsualización sirve esa carpeta en **http
 ## Tests
 
 ```bash
-node --test tests/
+npm test
 ```
 
-Ejecuta la suite completa (configuración de escalas + runtime de piano/visión/orientación/audio).
+Ejecuta la suite completa (118 pruebas: ciclo de vida de escena/cámara/manos/audio, geometría de la escena, máquina gestual, configuración de escalas y vista de cámara).
 
 ## Alcance y limitaciones
 
@@ -140,6 +142,8 @@ La aplicación no utiliza backend, base de datos ni grabación de cámara. La in
 
 ## Documentación
 
+- [Resumen del proyecto (PDF)](docs/resumen-proyecto.pdf)
+- [Diagrama del pipeline](docs/diagrama-pipeline.svg)
 - [Instalación, ejecución y acceso desde el iPhone](docs/02-preparacion-y-ejecucion.md)
 - [Arquitectura y flujo de datos](docs/03-arquitectura.md)
 - [Explicación técnica completa](docs/explicacion-tecnica.md)
